@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { Boton } from './Boton';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
 import { anotarCopia, avisoDeCopia, posponerAviso } from './avisoCopia';
@@ -179,16 +180,16 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <div className="titular">
             <h1>Datos</h1>
             <div>
-              {!marcados && <button onClick={() => setExportando(true)}>Excel y copia</button>}
+              {!marcados && <Boton onClick={() => setExportando(true)}>Excel y copia</Boton>}
               {(marcados || lista.length > 0) && (
-                <button
+                <Boton
                   onClick={() => {
                     setMarcados(marcados ? undefined : new Set());
                     setHecho(undefined);
                   }}
                 >
                   {marcados ? 'Cancelar' : 'Seleccionar'}
-                </button>
+                </Boton>
               )}
             </div>
           </div>
@@ -208,17 +209,17 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <b>{avisoCopia}</b> Si pierdes el iPhone sin una copia al día, pierdes tus apuntes.
             </p>
             <div className="botones">
-              <button
+              <Boton
                 onClick={() => {
                   posponerAviso();
                   refrescar();
                 }}
               >
                 Mañana
-              </button>
-              <button className="principal" onClick={copiar}>
+              </Boton>
+              <Boton className="principal" onClick={copiar}>
                 Guardar copia
-              </button>
+              </Boton>
             </div>
           </div>
         </Plegable>
@@ -226,13 +227,13 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         <section className="filtros" aria-label="Filtros">
           <div className="tipos claro" role="group" aria-label="Tipo">
             {(['todos', 'gasto', 'ingreso'] as const).map((t) => (
-              <button
+              <Boton
                 key={t}
                 aria-pressed={filtros.tipo === t}
                 onClick={() => cambiar({ tipo: t, categoria: '' })}
               >
                 {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
-              </button>
+              </Boton>
             ))}
           </div>
           <div className="selectores">
@@ -305,9 +306,9 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <b>{formatear(suma(lista))}</b>
             </p>
             {hayFiltros && (
-              <button className="aparece" onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
+              <Boton className="aparece" onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
                 Quitar filtros
-              </button>
+              </Boton>
             )}
           </div>
         </section>
@@ -320,9 +321,9 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           </p>
         )}
         {apuntes.length === 0 && (
-          <button className="mas" onClick={() => setExportando(true)}>
+          <Boton className="mas" onClick={() => setExportando(true)}>
             Importar un Excel o recuperar una copia
-          </button>
+          </Boton>
         )}
 
         <ul ref={filas} className={marcados ? 'lista eligiendo' : 'lista'}>
@@ -333,7 +334,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             return (
               <li key={a.id} data-id={a.id}>
                 {cabecera && <h2>{nombreDia(dia)}</h2>}
-                <button
+                <Boton
                   className="fila"
                   aria-pressed={marcados ? marcados.has(a.id) : undefined}
                   onPointerDown={(e) => {
@@ -359,15 +360,15 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                     {a.tipo === 'ingreso' ? '+' : '−'}
                     {formatear(a.centimos)}
                   </b>
-                </button>
+                </Boton>
               </li>
             );
           })}
         </ul>
         {lista.length > limite && (
-          <button className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
+          <Boton className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
             Ver más ({lista.length - limite})
-          </button>
+          </Boton>
         )}
 
         {editando && (
@@ -396,15 +397,15 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                 ))}
             </p>
             {marcados ? (
-              <button
+              <Boton
                 onClick={() => setMarcados(todos ? new Set() : new Set(lista.map((a) => a.id)))}
               >
                 {todos ? 'Desmarcar' : 'Marcar todos'}
-              </button>
+              </Boton>
             ) : (
               <>
-                {hecho && <button onClick={deshacer}>Deshacer</button>}
-                <button
+                {hecho && <Boton onClick={deshacer}>Deshacer</Boton>}
+                <Boton
                   aria-label="Cerrar aviso"
                   onClick={() => {
                     setHecho(undefined);
@@ -412,25 +413,25 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                   }}
                 >
                   ✕
-                </button>
+                </Boton>
               </>
             )}
           </div>
           {marcados && (
             <div className="botones">
-              <button disabled={seleccion.length === 0} onClick={() => setRecategorizando(true)}>
+              <Boton disabled={seleccion.length === 0} onClick={() => setRecategorizando(true)}>
                 Categoría
-              </button>
-              <button disabled={seleccion.length === 0} onClick={() => setExportando(true)}>
+              </Boton>
+              <Boton disabled={seleccion.length === 0} onClick={() => setExportando(true)}>
                 Exportar
-              </button>
-              <button
+              </Boton>
+              <Boton
                 className="peligro"
                 disabled={seleccion.length === 0}
                 onClick={() => confirmacion.current!.showModal()}
               >
                 Borrar
-              </button>
+              </Boton>
             </div>
           )}
         </div>
@@ -470,10 +471,10 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <b>¿Borrar {cuantos(seleccion.length)}?</b>
         </p>
         <div>
-          <button onClick={() => despedir(confirmacion.current!)}>Cancelar</button>
-          <button className="peligro" onClick={borrarSeleccion}>
+          <Boton onClick={() => despedir(confirmacion.current!)}>Cancelar</Boton>
+          <Boton className="peligro" onClick={borrarSeleccion}>
             Borrar
-          </button>
+          </Boton>
         </div>
       </dialog>
     </>

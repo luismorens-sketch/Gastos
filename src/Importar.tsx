@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { Boton } from './Boton';
 import { guardarVarios } from './almacen';
 import { nombreDia } from './fechas';
 import { formatear } from './importe';
@@ -173,7 +174,7 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
                 .map(([dato, c]) => `${dato}: «${titulos[c]}»`)
                 .join(' · ')}
         </p>
-        <button
+        <Boton
           type="button"
           className="desplegar"
           aria-expanded={verColumnas}
@@ -183,7 +184,7 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 9l6 6 6-6" />
           </svg>
-        </button>
+        </Boton>
         <Plegable abierto={verColumnas}>
           <div className="columnas">
             {columna('Fecha', 'fecha')}
@@ -254,7 +255,7 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
             <ul className="lista eligiendo">
               {movimientos.slice(0, limite).map((m, i) => (
                 <li key={i}>
-                  <button
+                  <Boton
                     type="button"
                     className="fila"
                     aria-pressed={incluido(i)}
@@ -276,26 +277,26 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
                       {m.tipo === 'ingreso' ? '+' : '−'}
                       {formatear(m.centimos)}
                     </b>
-                  </button>
+                  </Boton>
                 </li>
               ))}
             </ul>
             {movimientos.length > limite && (
-              <button type="button" className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
+              <Boton type="button" className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
                 Ver más ({movimientos.length - limite})
-              </button>
+              </Boton>
             )}
           </section>
         )}
 
         <div className="pie">
           {error && <p role="alert">{error}</p>}
-          <button type="button" onClick={() => despedir(dialogo.current!)}>
+          <Boton type="button" onClick={() => despedir(dialogo.current!)}>
             Cancelar
-          </button>
-          <button type="submit" className="principal" disabled={ocupado || elegidos.length === 0}>
+          </Boton>
+          <Boton type="submit" className="principal" disabled={ocupado || elegidos.length === 0}>
             Importar {elegidos.length || ''}
-          </button>
+          </Boton>
         </div>
       </form>
     </dialog>

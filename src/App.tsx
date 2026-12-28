@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Boton } from './Boton';
 import { Apuntar } from './Apuntar';
 import { Dashboard } from './Dashboard';
 import { Datos } from './Datos';
@@ -52,7 +53,7 @@ export function App() {
       )}
       <nav className="pestanas" aria-label="Secciones">
         {PESTANAS.map((p) => (
-          <button
+          <Boton
             key={p.id}
             aria-current={pestana === p.id ? 'page' : undefined}
             onClick={() => setPestana(p.id)}
@@ -62,7 +63,7 @@ export function App() {
             </svg>
             {p.nombre}
             {p.id === 'datos' && tocaCopia && <i role="img" aria-label="Toca hacer copia" />}
-          </button>
+          </Boton>
         ))}
       </nav>
     </div>

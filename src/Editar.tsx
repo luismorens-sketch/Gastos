@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Boton } from './Boton';
 import { borrar, guardar } from './almacen';
 import { claveDia, enDia } from './fechas';
 import { aCentimos, aTexto } from './importe';
@@ -75,9 +76,9 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
       <form onSubmit={enviar}>
         <div className="tipos claro" role="group" aria-label="Tipo de apunte">
           {(['gasto', 'ingreso'] as const).map((t) => (
-            <button key={t} type="button" aria-pressed={tipo === t} onClick={() => cambiarTipo(t)}>
+            <Boton key={t} type="button" aria-pressed={tipo === t} onClick={() => cambiarTipo(t)}>
               {t === 'gasto' ? 'Gasto' : 'Ingreso'}
-            </button>
+            </Boton>
           ))}
         </div>
         <label>
@@ -108,20 +109,20 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
         </label>
         {error && <p role="alert">{error}</p>}
         <div>
-          <button type="button" onClick={() => despedir(dialogo.current!)}>
+          <Boton type="button" onClick={() => despedir(dialogo.current!)}>
             Cancelar
-          </button>
-          <button type="submit" className="principal">
+          </Boton>
+          <Boton type="submit" className="principal">
             Guardar
-          </button>
+          </Boton>
         </div>
-        <button
+        <Boton
           type="button"
           className={confirmar ? 'borrar seguro' : 'borrar'}
           onClick={() => (confirmar ? hacer(() => borrar(apunte.id)) : setConfirmar(true))}
         >
           {confirmar ? 'Toca otra vez para borrarlo' : 'Borrar apunte'}
-        </button>
+        </Boton>
       </form>
     </dialog>
   );

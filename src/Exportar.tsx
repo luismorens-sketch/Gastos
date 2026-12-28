@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { Boton } from './Boton';
 import { guardarVarios } from './almacen';
 import { anotarCopia, ultimaCopia } from './avisoCopia';
 import { crearCopia, faltan, leerCopia } from './copia';
@@ -135,13 +136,13 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
               ? `${cuantos(paraExcel.length)} de ${todos.length}, los que ves con los filtros.`
               : `Todo: ${cuantos(todos.length)}.`}
         </p>
-        <button
+        <Boton
           className="principal"
           disabled={!excel || paraExcel.length === 0}
           onClick={() => compartir(excel!)}
         >
           Exportar a Excel
-        </button>
+        </Boton>
         {conCopia && (
           <label className="archivo">
             {leyendo ? 'Leyendo…' : 'Importar un Excel o CSV'}
@@ -164,28 +165,28 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
               : 'Aún no has hecho ninguna.'}{' '}
             Lleva siempre todos los apuntes. Guárdala en Archivos, en iCloud Drive.
           </p>
-          <button
+          <Boton
             className="principal"
             disabled={todos.length === 0}
             onClick={() => compartir(copia, copiaHecha)}
           >
             Guardar copia
-          </button>
+          </Boton>
           <label className="archivo">
             Recuperar una copia
             <input type="file" accept=".json,application/json" onChange={abrirCopia} />
           </label>
           {aviso && <p key={aviso} role="status" className="aparece">{aviso}</p>}
           {recuperables && (
-            <button className="principal aparece" onClick={recuperar}>
+            <Boton className="principal aparece" onClick={recuperar}>
               Recuperar {recuperables.apuntes.length}
-            </button>
+            </Boton>
           )}
         </section>
       )}
 
       {error && <p role="alert">{error}</p>}
-      <button onClick={() => despedir(dialogo.current!)}>Cerrar</button>
+      <Boton onClick={() => despedir(dialogo.current!)}>Cerrar</Boton>
     </dialog>
   );
 }

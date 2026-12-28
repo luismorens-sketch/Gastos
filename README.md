@@ -21,6 +21,7 @@ Cada cambio en `main` se publica en GitHub Pages. La primera vez hay que elegir
 - `src/App.tsx`: las pestañas. Cada una tiene su archivo: `Apuntar`, `Datos` (con `Editar`) y `Dashboard`.
 - `src/filtros.ts` y `src/estadisticas.ts`: cálculos de Datos y del Dashboard, sin interfaz.
 - `src/excel.ts` y `src/copia.ts`: el Excel que se exporta y la copia de seguridad (JSON).
+- `src/Boton.tsx`: todos los botones, con su vibración en el iPhone. Úsalo en vez de `<button>`.
 - `src/movimiento.ts`, `src/Plegable.tsx` y el final de `src/estilos.css`: las transiciones. Todo lo que se añada lleva la suya.
 - `src/hojas.ts` y `src/importar.ts`: leer archivos de Excel o CSV y convertirlos en apuntes.
 - `src/avisoCopia.ts`: cuándo recordar la copia.

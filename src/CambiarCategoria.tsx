@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Boton } from './Boton';
 import { despedir } from './movimiento';
 import { Plegable } from './Plegable';
 import { CATEGORIAS, conCategoria, OTROS, type Apunte } from './modelo';
@@ -45,14 +46,14 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
         ) : (
           <div className="opciones" role="group" aria-label="Categorías disponibles">
             {CATEGORIAS[tipo].map((c) => (
-              <button
+              <Boton
                 key={c}
                 type="button"
                 aria-pressed={categoria === c}
                 onClick={() => setCategoria(c)}
               >
                 {c}
-              </button>
+              </Boton>
             ))}
           </div>
         )}
@@ -63,13 +64,13 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
           </label>
         </Plegable>
         <div>
-          <button type="button" onClick={() => despedir(dialogo.current!)}>
+          <Boton type="button" onClick={() => despedir(dialogo.current!)}>
             {mezcla ? 'Entendido' : 'Cancelar'}
-          </button>
+          </Boton>
           {!mezcla && (
-            <button type="submit" className="principal" disabled={!categoria}>
+            <Boton type="submit" className="principal" disabled={!categoria}>
               Cambiar {apuntes.length}
-            </button>
+            </Boton>
           )}
         </div>
       </form>

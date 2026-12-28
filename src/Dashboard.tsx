@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
+import { Boton } from './Boton';
 import { acumulado, evolucion, marcas, porCategoria, totales } from './estadisticas';
 import { claveMes, diasDelMes, mesCorto, nombreMes, sumarMeses } from './fechas';
 import { formatear, redondear } from './importe';
@@ -32,21 +33,21 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
       <header className="barra">
         <h1>Dashboard</h1>
         <div className="mes">
-          <button aria-label="Mes anterior" onClick={() => setMes(anterior)}>
+          <Boton aria-label="Mes anterior" onClick={() => setMes(anterior)}>
             ‹
-          </button>
+          </Boton>
           <span role="status">
             <span key={mes} className="aparece">
               {nombreMes(mes)}
             </span>
           </span>
-          <button
+          <Boton
             aria-label="Mes siguiente"
             disabled={mes >= actual}
             onClick={() => setMes(sumarMeses(mes, 1))}
           >
             ›
-          </button>
+          </Boton>
         </div>
         <p className="saldo">
           <small>Saldo del mes</small>
@@ -72,9 +73,9 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
           <h2>Por categoría</h2>
           <div className="tipos claro" role="group" aria-label="Tipo">
             {(['gasto', 'ingreso'] as const).map((x) => (
-              <button key={x} aria-pressed={tipo === x} onClick={() => setTipo(x)}>
+              <Boton key={x} aria-pressed={tipo === x} onClick={() => setTipo(x)}>
                 {x === 'gasto' ? 'Gastos' : 'Ingresos'}
-              </button>
+              </Boton>
             ))}
           </div>
         </div>
@@ -86,7 +87,7 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
           <ul key={tipo} className="reparto">
             {reparto.map(({ categoria, centimos }) => (
               <li key={categoria}>
-                <button onClick={() => verCategoria(mes, tipo, categoria)}>
+                <Boton onClick={() => verCategoria(mes, tipo, categoria)}>
                   <span>{categoria}</span>
                   <b>{formatear(centimos)}</b>
                   <i>
@@ -96,7 +97,7 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
                     />
                   </i>
                   <small>{Math.round((centimos / t[tipo]) * 100)} %</small>
-                </button>
+                </Boton>
               </li>
             ))}
           </ul>
@@ -285,12 +286,12 @@ function Evolucion(p: {
         })}
       </svg>
       <p className="pista">Toca un mes para verlo arriba.</p>
-      <button className="desplegar" aria-expanded={verTabla} onClick={() => setVerTabla(!verTabla)}>
+      <Boton className="desplegar" aria-expanded={verTabla} onClick={() => setVerTabla(!verTabla)}>
         Ver en una tabla
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
         </svg>
-      </button>
+      </Boton>
       <Plegable abierto={verTabla}>
         <table>
           <thead>

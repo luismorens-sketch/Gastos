@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Boton } from './Boton';
 import { borrar, guardar } from './almacen';
 import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
@@ -173,9 +174,9 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
       <header className="cabecera">
         <div className="tipos" role="group" aria-label="Tipo de apunte">
           {(['gasto', 'ingreso'] as const).map((t) => (
-            <button key={t} aria-pressed={tipo === t} onClick={() => cambiarTipo(t)}>
+            <Boton key={t} aria-pressed={tipo === t} onClick={() => cambiarTipo(t)}>
               {t === 'gasto' ? 'Gasto' : 'Ingreso'}
-            </button>
+            </Boton>
           ))}
         </div>
         <output
@@ -214,9 +215,9 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
             />
           </label>
           {dias.map((d) => (
-            <button key={d} aria-pressed={d === dia} onClick={() => elegirDia(d)}>
+            <Boton key={d} aria-pressed={d === dia} onClick={() => elegirDia(d)}>
               {diaCorto(d, hoy)}
-            </button>
+            </Boton>
           ))}
         </div>
       </header>
@@ -244,33 +245,33 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
               Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b>.
             </li>
           </ol>
-          <button onClick={() => setVerAyuda(false)}>Entendido</button>
+          <Boton onClick={() => setVerAyuda(false)}>Entendido</Boton>
         </aside>
       ) : (
         <>
           <section key={tipo} ref={categorias} className="categorias" aria-label="Categorías">
             {CATEGORIAS[tipo].map((c) => (
-              <button key={c} aria-pressed={categoria === c} onClick={() => tocarCategoria(c)}>
+              <Boton key={c} aria-pressed={categoria === c} onClick={() => tocarCategoria(c)}>
                 {c}
                 {c === OTROS && categoria === OTROS && <small>✎ {detalle || 'Añadir texto'}</small>}
-              </button>
+              </Boton>
             ))}
           </section>
 
           <section className="teclado" aria-label="Teclado">
             {TECLAS.map((t) => (
-              <button
+              <Boton
                 key={t}
                 className={t === '0' ? 'cero' : undefined}
                 onClick={() => teclear(t)}
                 aria-label={t === 'borrar' ? 'Borrar' : undefined}
               >
                 {t === 'borrar' ? '⌫' : t}
-              </button>
+              </Boton>
             ))}
-            <button className={listo ? 'guardar listo' : 'guardar'} onClick={apuntar}>
+            <Boton className={listo ? 'guardar listo' : 'guardar'} onClick={apuntar}>
               Guardar
-            </button>
+            </Boton>
           </section>
 
           <footer className={`ultimo${recienGuardado ? ' nuevo' : ''}`}>
@@ -287,8 +288,8 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
                     {ultimo.nota || `${total} ${total === 1 ? 'apunte' : 'apuntes'}`}
                   </small>
                 </div>
-                <button onClick={() => pedirTexto('nota', ultimo.nota)}>Nota</button>
-                <button onClick={deshacer}>Deshacer</button>
+                <Boton onClick={() => pedirTexto('nota', ultimo.nota)}>Nota</Boton>
+                <Boton onClick={deshacer}>Deshacer</Boton>
               </>
             ) : (
               <p>Aquí verás el último apunte guardado.</p>
@@ -309,12 +310,12 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
           </label>
           <input id="texto-libre" ref={entrada} maxLength={80} autoComplete="off" enterKeyHint="done" />
           <div>
-            <button type="button" onClick={() => despedir(dialogo.current!)}>
+            <Boton type="button" onClick={() => despedir(dialogo.current!)}>
               Cancelar
-            </button>
-            <button type="submit" className="principal">
+            </Boton>
+            <Boton type="submit" className="principal">
               {campo === 'detalle' ? 'Aceptar' : 'Guardar'}
-            </button>
+            </Boton>
           </div>
         </form>
       </dialog>
