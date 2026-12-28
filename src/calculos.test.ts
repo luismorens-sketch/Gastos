@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import { acumulado, evolucion, marcas, porCategoria, totales } from './estadisticas';
+import { sumarMeses } from './fechas';
+import { filtrar, SIN_FILTROS, type Filtros } from './filtros';
+import type { Apunte, Tipo } from './modelo';
+
+const apunte = (
+  id: string,
+  tipo: Tipo,
+  euros: number,
+  fecha: Date,
+  categoria: string,
+  resto: Partial<Apunte> = {},
+): Apunte => ({
+  id,
+  tipo,
+  centimos: Math.round(euros * 100),
+  fecha: fecha.toISOString(),
+  categoria,
+  pago: 'Tarjeta',
+  ...resto,
+});
+
+const hoy = new Date(2026, 11, 28, 18);
+const datos = [
+  apunte('a', 'gasto', 28.5, new Date(2026, 11, 28, 14), 'Ocio', { nota: 'Cena con Ana' }),
+  apunte('b', 'gasto', 12, new Date(2026, 11, 1, 0, 5), 'Otros', { detalle: 'Peluquería', pago: 'Efectivo' }),
+  apunte('c', 'ingreso', 1850, new Date(2026, 11, 1, 9), 'Nómina', { pago: 'Banco' }),
+  apunte('d', 'gasto', 100, new Date(2026, 10, 30, 23, 59), 'Ocio'),
+  apunte('e', 'gasto', 40, new Date(2026, 10, 5), 'Inversiones'),
+  apunte('f', 'gasto', 9, new Date(2025, 11, 31, 23, 59), 'Ocio'),
+];
+
+const ids = (f: Partial<Filtros>) =>
+  filtrar(datos, { ...SIN_FILTROS, ...f }, hoy)
+    .map((a) => a.id)
+    .join('');
+
+describe('filtros', () => {
+  it.each<[string, Partial<Filtros>, string]>([
+    ['por defecto, lo más reciente primero', {}, 'acbdef'],
+    ['más antiguos', { orden: 'antiguos' }, 'fedbca'],
+    ['mayor importe', { orden: 'mayor' }, 'cdeabf'],
+    ['menor importe', { orden: 'menor' }, 'fbaedc'],
+    ['tipo', { tipo: 'ingreso' }, 'c'],
+    ['este mes', { periodo: 'este-mes' }, 'acb'],
+    ['mes pasado', { periodo: 'mes-pasado' }, 'de'],
+    ['este año', { periodo: 'este-ano' }, 'acbde'],
+    ['un mes concreto', { periodo: '2025-12' }, 'f'],
+    ['entre fechas, incluidas', { periodo: 'fechas', desde: '2026-11-30', hasta: '2026-12-01' }, 'cbd'],
+    ['solo desde', { periodo: 'fechas', desde: '2026-12-02' }, 'a'],
+    ['categoría y pago', { categoria: 'Otros', pago: 'Efectivo' }, 'b'],
+    ['buscar sin tildes', { texto: 'PELUQUERIA' }, 'b'],
+    ['buscar en la nota', { texto: 'ana cena' }, 'a'],
+    ['buscar por importe', { texto: '28,50' }, 'a'],
+    ['sin resultados', { texto: 'nada' }, ''],
+  ])('%s', (_, f, esperado) => expect(ids(f)).toBe(esperado));
+});
+
+describe('estadísticas', () => {
+  it('separa los meses en hora local', () => {
+    expect(totales(datos, '2026-12')).toEqual({ gasto: 4050, ingreso: 185000 });
+    expect(totales(datos, '2026-11')).toEqual({ gasto: 14000, ingreso: 0 });
+  });
+  it('compara solo hasta el mismo día', () =>
+    expect(totales(datos, '2026-11', 28).gasto).toBe(4000));
+  it('reparte por categoría de mayor a menor', () =>
+    expect(porCategoria(datos, '2026-11', 'gasto')).toEqual([
+      { categoria: 'Ocio', centimos: 10000 },
+      { categoria: 'Inversiones', centimos: 4000 },
+    ]));
+  it('da 12 meses y deja fuera el resto', () => {
+    const e = evolucion(datos, '2026-12');
+    expect([e.length, e[0].mes, e[11].mes]).toEqual([12, '2026-01', '2026-12']);
+    expect(e.reduce((s, m) => s + m.gasto, 0)).toBe(18050);
+  });
+  it('acumula por días', () => {
+    const d = acumulado(datos, '2026-12', 28);
+    expect([d.length, d[0], d[26], d[27]]).toEqual([28, 1200, 1200, 4050]);
+    expect(acumulado(datos, '2026-11').length).toBe(30);
+  });
+  it('cambia de año al sumar meses', () => {
+    expect(sumarMeses('2026-01', -1)).toBe('2025-12');
+    expect(sumarMeses('2026-12', 1)).toBe('2027-01');
+  });
+  it.each([0, 1, 4050, 185000, 99999999])('el eje llega a %i', (m) => {
+    const e = marcas(m);
+    expect(e.at(-1)).toBeGreaterThanOrEqual(m);
+    expect(e.length).toBeLessThanOrEqual(5);
+  });
+});

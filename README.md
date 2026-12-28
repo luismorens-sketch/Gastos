@@ -9,7 +9,7 @@ solo en el dispositivo: no hay servidor.
 ```
 npm install
 npm run dev     # servidor local
-npm test        # pruebas del teclado y los importes
+npm test        # pruebas de importes, filtros y estadísticas
 npm run build   # versión para publicar, en dist/
 ```
 
@@ -18,10 +18,11 @@ Cada cambio en `main` se publica en GitHub Pages. La primera vez hay que elegir
 
 ## Estructura
 
-- `src/App.tsx`: la pantalla de apuntar.
+- `src/App.tsx`: las pestañas. Cada una tiene su archivo: `Apuntar`, `Datos` (con `Editar`) y `Dashboard`.
+- `src/filtros.ts` y `src/estadisticas.ts`: cálculos de Datos y del Dashboard, sin interfaz.
 - `src/importe.ts`: teclado, céntimos y formato en euros.
 - `src/modelo.ts`: qué es un apunte, categorías y formas de pago.
-- `src/datos.ts`: guardado en el dispositivo (IndexedDB).
+- `src/almacen.ts`: guardado en el dispositivo (IndexedDB).
 
 Si cambias el formato de los apuntes, sube la versión de la base de datos en
-`src/datos.ts` y migra lo que ya esté guardado.
+`src/almacen.ts` y migra lo que ya esté guardado.

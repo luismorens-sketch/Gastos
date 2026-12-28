@@ -9,6 +9,12 @@
   --ingreso: #1f6f50;
   --borde-gasto: #a93f2b;
   --borde-ingreso: #1f6f50;
+  --barra: #2e2621;
+  --marcado: #ffffff;
+  /* Par validado para daltonismo; distinto del verde de los botones a propósito. */
+  --g-gasto: #a93f2b;
+  --g-ingreso: #2f9e75;
+  --g-previo: #8c8278;
   font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
 
@@ -23,6 +29,11 @@
     --ingreso: #1b6146;
     --borde-gasto: #cf7a66;
     --borde-ingreso: #5fae8d;
+    --barra: #2b2420;
+    --marcado: #5a4f46;
+    --g-gasto: #d9694f;
+    --g-ingreso: #3f9e80;
+    --g-previo: #978c81;
   }
 }
 
@@ -61,24 +72,81 @@ button:focus-visible {
 }
 
 .app {
-  --color: var(--gasto);
-  --borde: var(--borde-gasto);
+  position: fixed;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-height: 100%;
   max-width: 480px;
   margin: 0 auto;
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
 
-.app.ingreso {
+.error {
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  font-weight: 600;
+}
+
+.apuntar,
+.editar {
+  --color: var(--gasto);
+  --borde: var(--borde-gasto);
+}
+
+.apuntar.ingreso,
+.editar.ingreso {
   --color: var(--ingreso);
   --borde: var(--borde-ingreso);
 }
 
+.apuntar {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.apuntar[hidden] {
+  display: none;
+}
+
+.pestanas {
+  display: flex;
+  border-top: 1px solid var(--linea);
+  background: var(--pieza);
+  padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 10px));
+}
+
+.pestanas button {
+  flex: 1;
+  min-height: 50px;
+  padding: 5px 0 2px;
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pestanas button:focus-visible {
+  outline-offset: -4px;
+}
+
+.pestanas svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: 0 auto 1px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+.pestanas [aria-current] {
+  color: var(--borde-gasto);
+}
+
 .cabecera {
-  flex: 1 0 auto;
+  flex: 2 0 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -187,7 +255,7 @@ button:focus-visible {
 }
 
 .teclado button {
-  height: clamp(46px, 7.2dvh, 62px);
+  height: clamp(44px, 6.6dvh, 60px);
   border-radius: 14px;
   background: var(--pieza);
   font-size: 26px;
@@ -203,7 +271,7 @@ button:focus-visible {
   align-items: center;
   gap: 2px;
   min-height: 54px;
-  margin: 0 14px;
+  margin: 0 14px 6px;
   padding: 4px 4px 4px 12px;
   border-radius: 14px;
   border: 1.5px solid transparent;
@@ -329,10 +397,479 @@ dialog .principal {
   }
 }
 
+/* Datos y Dashboard */
+.vista {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 20px;
+}
+
+.barra {
+  display: grid;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 12px) 14px 14px;
+  background: var(--barra);
+  color: #fff;
+  border-radius: 0 0 24px 24px;
+}
+
+.barra h1 {
+  font-size: 22px;
+}
+
+.barra input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.14);
+  color: #fff;
+  font: inherit;
+  font-size: 17px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.barra input::placeholder {
+  color: rgb(255 255 255 / 0.7);
+}
+
+.tipos.claro {
+  background: var(--linea);
+}
+
+.tipos.claro [aria-pressed='true'] {
+  background: var(--marcado);
+  color: var(--tinta);
+}
+
+.filtros {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 4px;
+}
+
+.selectores,
+.rango {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.vista select,
+.rango input,
+.editar select,
+.editar input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1.5px solid var(--linea);
+  border-radius: 12px;
+  background: var(--pieza);
+  color: inherit;
+  font: inherit;
+  font-size: 16px;
+}
+
+.vista select {
+  font-size: 16px;
+  text-overflow: ellipsis;
+}
+
+.vista select.activo {
+  border-color: var(--tinta);
+  font-weight: 700;
+}
+
+.rango label,
+.editar label {
+  display: grid;
+  gap: 3px;
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rango input,
+.editar select,
+.editar input {
+  color: var(--tinta);
+  font-weight: 500;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.cuenta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  font-size: 15px;
+}
+
+.cuenta button,
+.mas {
+  min-height: 40px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mas {
+  display: block;
+  margin: 8px auto;
+}
+
+.vacia {
+  padding: 20px 14px;
+  color: var(--suave);
+  text-align: center;
+}
+
+.lista,
+.reparto {
+  padding: 0;
+  list-style: none;
+}
+
+.lista {
+  padding: 0 14px;
+}
+
+.lista h2 {
+  padding: 14px 0 6px;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.lista li + li .fila {
+  margin-top: 6px;
+}
+
+.lista h2 + .fila {
+  margin-top: 0 !important;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--pieza);
+  text-align: left;
+}
+
+.fila span {
+  flex: 1;
+  min-width: 0;
+}
+
+.fila strong,
+.fila small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fila strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fila small,
+.tarjeta small,
+.pista {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.fila b {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fila b.ingreso {
+  color: var(--borde-ingreso);
+}
+
+.mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.12);
+  font-weight: 600;
+}
+
+.mes button {
+  width: 52px;
+  min-height: 44px;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.mes button:disabled {
+  opacity: 0.3;
+}
+
+.saldo {
+  font-size: 38px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.saldo small {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.tarjeta {
+  margin: 10px 14px 0;
+  padding: 14px;
+  border-radius: 18px;
+  background: var(--pieza);
+}
+
+.cifras .tarjeta {
+  margin: 10px 0 0;
+}
+
+.tarjeta h2 {
+  font-size: 16px;
+}
+
+.cifras strong {
+  display: block;
+  margin: 4px 0 2px;
+  font-size: 21px;
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+}
+
+.titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.titulo .tipos button {
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+
+.reparto button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  text-align: left;
+  font-size: 15px;
+}
+
+.reparto b,
+.reparto small {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.reparto i {
+  display: block;
+  height: 12px;
+}
+
+.reparto i i {
+  min-width: 3px;
+  border-radius: 0 4px 4px 0;
+}
+
+.marca,
+.raya {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.raya {
+  width: 16px;
+  height: 3px;
+  vertical-align: middle;
+}
+
+i.gasto {
+  background: var(--g-gasto);
+}
+
+i.ingreso {
+  background: var(--g-ingreso);
+}
+
+i.previo {
+  background: var(--g-previo);
+}
+
+.lectura {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 6px 0;
+  color: var(--suave);
+  font-size: 14px;
+}
+
+.lectura > span:first-child {
+  flex-basis: 100%;
+}
+
+.lectura b {
+  color: var(--tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta svg {
+  display: block;
+  width: 100%;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tarjeta svg text {
+  fill: var(--suave);
+  font-size: 11px;
+}
+
+.tarjeta svg .eje line {
+  stroke: var(--linea);
+}
+
+.tarjeta svg path.gasto {
+  fill: var(--g-gasto);
+}
+
+.tarjeta svg path.ingreso {
+  fill: var(--g-ingreso);
+}
+
+.tarjeta svg .elegido {
+  fill: var(--linea);
+  opacity: 0.55;
+}
+
+.tarjeta svg .cursor {
+  stroke: var(--suave);
+}
+
+.tarjeta svg path.linea {
+  fill: none;
+  stroke: var(--g-previo);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.tarjeta svg path.linea.gasto {
+  stroke: var(--g-gasto);
+  stroke-width: 2.5;
+}
+
+.punto {
+  fill: var(--g-previo);
+  stroke: var(--pieza);
+  stroke-width: 2;
+}
+
+.punto.gasto {
+  fill: var(--g-gasto);
+}
+
+.pista {
+  margin-top: 6px;
+}
+
+summary {
+  min-height: 40px;
+  padding-top: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+th,
+td {
+  padding: 6px 0;
+  border-top: 1px solid var(--linea);
+  text-align: right;
+}
+
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+
+.editar {
+  max-height: calc(100dvh - env(safe-area-inset-top) - 36px);
+  overflow-y: auto;
+}
+
+.editar form {
+  gap: 9px;
+}
+
+.editar .tipos button {
+  min-height: 40px;
+}
+
+.editar .borrar {
+  color: var(--borde-gasto);
+}
+
+.editar .seguro {
+  background: var(--gasto);
+  color: #fff;
+}
+
 /* iPhone SE y similares: todo cabe sin desplazar la pantalla. */
 @media (max-height: 700px) {
-  .app {
-    gap: 7px;
+  .apuntar {
+    gap: 6px;
+  }
+
+  .cabecera {
+    padding-bottom: 6px;
+  }
+
+  .aviso {
+    min-height: 18px;
   }
 
   .importe {
@@ -348,10 +885,10 @@ dialog .principal {
   }
 
   .categorias button {
-    min-height: 44px;
+    min-height: 42px;
   }
 
   .teclado button {
-    height: 44px;
+    height: 42px;
   }
 }

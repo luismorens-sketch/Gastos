@@ -40,6 +40,13 @@ export function mostrarTecleado(texto: string): string {
 }
 
 export function formatear(centimos: number): string {
-  const enteros = conMiles(String(Math.floor(centimos / 100)));
-  return `${enteros},${String(centimos % 100).padStart(2, '0')} €`;
+  const valor = Math.abs(centimos);
+  const enteros = conMiles(String(Math.floor(valor / 100)));
+  return `${centimos < 0 ? '−' : ''}${enteros},${String(valor % 100).padStart(2, '0')} €`;
+}
+
+/** Sin céntimos, para los ejes y las gráficas. */
+export function redondear(centimos: number): string {
+  const euros = Math.round(centimos / 100);
+  return `${euros < 0 ? '−' : ''}${conMiles(String(Math.abs(euros)))} €`;
 }

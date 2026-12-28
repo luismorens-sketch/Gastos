@@ -25,3 +25,7 @@ export const PAGOS: Record<Tipo, string[]> = {
   gasto: ['Tarjeta', 'Efectivo', 'Bizum'],
   ingreso: ['Banco', 'Efectivo', 'Bizum'],
 };
+
+export const nombre = (a: Apunte) => (a.detalle ? `${a.categoria}: ${a.detalle}` : a.categoria);
+
+export const conSigno = (a: Apunte) => (a.tipo === 'gasto' ? -a.centimos : a.centimos);

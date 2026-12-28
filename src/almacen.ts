@@ -23,11 +23,7 @@ export async function borrar(id: string) {
   await (await bd()).delete('apuntes', id);
 }
 
-export async function resumen(): Promise<{ ultimo?: Apunte; total: number }> {
-  const tx = (await bd()).transaction('apuntes');
-  const [cursor, total] = await Promise.all([
-    tx.store.index('fecha').openCursor(null, 'prev'),
-    tx.store.count(),
-  ]);
-  return { ultimo: cursor?.value, total };
+/** Del más reciente al más antiguo. */
+export async function leerTodos(): Promise<Apunte[]> {
+  return (await (await bd()).getAllFromIndex('apuntes', 'fecha')).reverse();
 }
