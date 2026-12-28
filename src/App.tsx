@@ -3,6 +3,7 @@ import { Apuntar } from './Apuntar';
 import { Dashboard } from './Dashboard';
 import { Datos } from './Datos';
 import { leerTodos } from './almacen';
+import { avisoDeCopia } from './avisoCopia';
 import { SIN_FILTROS } from './filtros';
 import type { Apunte } from './modelo';
 
@@ -25,6 +26,8 @@ export function App() {
     // Pide a Safari que no borre los datos si falta espacio.
     navigator.storage?.persist?.();
   }, [refrescar]);
+
+  const tocaCopia = avisoDeCopia(apuntes) !== undefined;
 
   return (
     <div className="app">
@@ -58,6 +61,7 @@ export function App() {
               <path d={p.icono} />
             </svg>
             {p.nombre}
+            {p.id === 'datos' && tocaCopia && <i role="img" aria-label="Toca hacer copia" />}
           </button>
         ))}
       </nav>

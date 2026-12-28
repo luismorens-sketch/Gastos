@@ -7,6 +7,22 @@ export default defineConfig({
   base: './',
   plugins: [
     react(),
+    {
+      // Nada de lo que hay en la app, tampoco las librerías, puede enviar datos fuera.
+      name: 'politica-de-contenido',
+      apply: 'build',
+      transformIndexHtml: () => [
+        {
+          tag: 'meta',
+          attrs: {
+            'http-equiv': 'Content-Security-Policy',
+            content:
+              "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; form-action 'none'; base-uri 'none'",
+          },
+          injectTo: 'head-prepend',
+        },
+      ],
+    },
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],

@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { guardarVarios } from './almacen';
+import { anotarCopia, ultimaCopia } from './avisoCopia';
 import { crearCopia, faltan, leerCopia } from './copia';
 import { entregar } from './entregar';
 import { crearExcel } from './excel';
 import { claveDia, nombreDia } from './fechas';
+import { leerHojas, type Hoja } from './hojas';
 import { despedir } from './movimiento';
 import { cuantos, type Apunte } from './modelo';
-
-const ULTIMA_COPIA = 'ultima-copia';
 
 interface Props {
   /** Los que van al Excel: todos, los filtrados o los seleccionados. */
@@ -16,15 +16,17 @@ interface Props {
   /** Al exportar una selección no se ofrece la copia, que siempre lleva todo. */
   conCopia: boolean;
   cerrar: () => void;
+  importar: (archivo: string, hojas: Hoja[]) => void;
   refrescar: () => Promise<void>;
 }
 
-export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Props) {
+export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refrescar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const [excel, setExcel] = useState<File>();
-  const [ultima, setUltima] = useState(() => localStorage.getItem(ULTIMA_COPIA));
-  const [recuperables, setRecuperables] = useState<Apunte[]>([]);
+  const [ultima, setUltima] = useState(ultimaCopia);
+  const [recuperables, setRecuperables] = useState<{ creada: string; apuntes: Apunte[] }>();
   const [aviso, setAviso] = useState('');
+  const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState('');
   const copia = useMemo(() => crearCopia(todos), [todos]);
 
@@ -52,9 +54,30 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
   };
 
   const copiaHecha = () => {
-    const ahora = new Date().toISOString();
-    localStorage.setItem(ULTIMA_COPIA, ahora);
-    setUltima(ahora);
+    anotarCopia();
+    setUltima(ultimaCopia());
+  };
+
+  const abrirExcel = async (e: ChangeEvent<HTMLInputElement>) => {
+    const entrada = e.target;
+    const archivo = entrada.files?.[0];
+    if (!archivo) return;
+    setError('');
+    setLeyendo(true);
+    try {
+      const hojas = await leerHojas(await archivo.arrayBuffer());
+      if (hojas.length === 0) setError('Ese archivo está vacío.');
+      else {
+        await despedir(dialogo.current!);
+        importar(archivo.name, hojas);
+      }
+    } catch {
+      setError(
+        'No se ha podido leer ese archivo. Comprueba que es un Excel o un CSV y que no tiene contraseña.',
+      );
+    }
+    setLeyendo(false);
+    entrada.value = '';
   };
 
   const abrirCopia = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -63,12 +86,12 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
     if (!archivo) return;
     setError('');
     setAviso('');
-    setRecuperables([]);
+    setRecuperables(undefined);
     try {
       const { creada, apuntes } = leerCopia(await archivo.text());
       const nuevos = faltan(apuntes, todos);
       const dia = nombreDia(claveDia(new Date(creada))).toLowerCase();
-      setRecuperables(nuevos);
+      setRecuperables(nuevos.length ? { creada, apuntes: nuevos } : undefined);
       setAviso(
         `Copia de ${dia}, con ${cuantos(apuntes.length)}. ` +
           (nuevos.length ? `Aquí faltan ${nuevos.length}.` : 'Ya los tienes todos.'),
@@ -81,12 +104,16 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
   };
 
   const recuperar = async () => {
+    if (!recuperables) return;
     setError('');
     try {
-      await guardarVarios(recuperables);
+      await guardarVarios(recuperables.apuntes);
+      // Lo recuperado ya está a salvo en esa copia.
+      anotarCopia(recuperables.creada);
+      setUltima(ultimaCopia());
       await refrescar();
-      setAviso(`${cuantos(recuperables.length)} de vuelta.`);
-      setRecuperables([]);
+      setAviso(`${cuantos(recuperables.apuntes.length)} de vuelta.`);
+      setRecuperables(undefined);
     } catch {
       setError('No se ha podido recuperar la copia. Vuelve a intentarlo.');
     }
@@ -115,6 +142,17 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
         >
           Exportar a Excel
         </button>
+        {conCopia && (
+          <label className="archivo">
+            {leyendo ? 'Leyendo…' : 'Importar un Excel o CSV'}
+            <input
+              type="file"
+              disabled={leyendo}
+              accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+              onChange={abrirExcel}
+            />
+          </label>
+        )}
       </section>
 
       {conCopia && (
@@ -138,9 +176,9 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
             <input type="file" accept=".json,application/json" onChange={abrirCopia} />
           </label>
           {aviso && <p key={aviso} role="status" className="aparece">{aviso}</p>}
-          {recuperables.length > 0 && (
+          {recuperables && (
             <button className="principal aparece" onClick={recuperar}>
-              Recuperar {recuperables.length}
+              Recuperar {recuperables.apuntes.length}
             </button>
           )}
         </section>

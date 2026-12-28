@@ -10,7 +10,7 @@ export interface Apunte {
   categoria: string;
   /** Texto libre de la categoría Otros. */
   detalle?: string;
-  /** Cuándo se metió en la app. Falta en los apuntes de las primeras versiones. */
+  /** Cuándo se metió en la app. Falta en los importados y en los de las primeras versiones. */
   creado?: string;
   /** Ya no se usa; se conserva en los apuntes antiguos que lo tienen. */
   pago?: string;

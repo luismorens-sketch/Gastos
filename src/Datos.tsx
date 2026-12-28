@@ -1,8 +1,13 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
+import { anotarCopia, avisoDeCopia, posponerAviso } from './avisoCopia';
+import { crearCopia } from './copia';
 import { Editar } from './Editar';
+import { entregar } from './entregar';
 import { Exportar } from './Exportar';
+import { Importar } from './Importar';
+import type { Hoja } from './hojas';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
@@ -28,8 +33,9 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [marcados, setMarcados] = useState<ReadonlySet<string>>();
   const [exportando, setExportando] = useState(false);
   const [recategorizando, setRecategorizando] = useState(false);
-  /** Lo último que se hizo con varios, con los apuntes como estaban antes. */
-  const [hecho, setHecho] = useState<{ texto: string; previos: Apunte[] }>();
+  const [importando, setImportando] = useState<{ archivo: string; hojas: Hoja[] }>();
+  /** Lo último que se hizo con varios, y cómo volver atrás. */
+  const [hecho, setHecho] = useState<{ texto: string; deshacer: () => Promise<void> }>();
   const [error, setError] = useState('');
   const confirmacion = useRef<HTMLDialogElement>(null);
   const filas = useRef<HTMLUListElement>(null);
@@ -106,7 +112,10 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         throw e;
       });
       const n = seleccion.length;
-      setHecho({ texto: `${cuantos(n)} ${n === 1 ? 'borrado' : 'borrados'}`, previos: seleccion });
+      setHecho({
+        texto: `${cuantos(n)} ${n === 1 ? 'borrado' : 'borrados'}`,
+        deshacer: () => guardarVarios(seleccion),
+      });
       setMarcados(undefined);
     });
   };
@@ -115,14 +124,37 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     setRecategorizando(false);
     return conDatos(async () => {
       await guardarVarios(cambiados);
-      setHecho({ texto: `${cuantos(cambiados.length)} en ${categoria}`, previos: seleccion });
+      setHecho({
+        texto: `${cuantos(cambiados.length)} en ${categoria}`,
+        deshacer: () => guardarVarios(seleccion),
+      });
       setMarcados(undefined);
     });
   };
 
+  const importados = (nuevos: Apunte[]) => {
+    const n = nuevos.length;
+    setHecho({
+      texto: `${cuantos(n)} ${n === 1 ? 'importado' : 'importados'}`,
+      deshacer: () => borrarVarios(nuevos.map((a) => a.id)),
+    });
+  };
+
+  const avisoCopia = avisoDeCopia(apuntes);
+
+  const copiar = async () => {
+    setError('');
+    try {
+      if (await entregar(crearCopia(apuntes))) anotarCopia();
+      await refrescar();
+    } catch {
+      setError('No se ha podido guardar la copia. Vuelve a intentarlo.');
+    }
+  };
+
   const deshacer = () =>
     conDatos(async () => {
-      await guardarVarios(hecho!.previos);
+      await hecho!.deshacer();
       setHecho(undefined);
     });
 
@@ -147,7 +179,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <div className="titular">
             <h1>Datos</h1>
             <div>
-              {!marcados && <button onClick={() => setExportando(true)}>Exportar</button>}
+              {!marcados && <button onClick={() => setExportando(true)}>Excel y copia</button>}
               {(marcados || lista.length > 0) && (
                 <button
                   onClick={() => {
@@ -169,6 +201,27 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             onChange={(e) => cambiar({ texto: e.target.value })}
           />
         </header>
+
+        <Plegable abierto={Boolean(avisoCopia) && !marcados}>
+          <div className="aviso-copia">
+            <p>
+              <b>{avisoCopia}</b> Si pierdes el iPhone sin una copia al día, pierdes tus apuntes.
+            </p>
+            <div className="botones">
+              <button
+                onClick={() => {
+                  posponerAviso();
+                  refrescar();
+                }}
+              >
+                Mañana
+              </button>
+              <button className="principal" onClick={copiar}>
+                Guardar copia
+              </button>
+            </div>
+          </div>
+        </Plegable>
 
         <section className="filtros" aria-label="Filtros">
           <div className="tipos claro" role="group" aria-label="Tipo">
@@ -268,7 +321,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         )}
         {apuntes.length === 0 && (
           <button className="mas" onClick={() => setExportando(true)}>
-            Recuperar una copia de seguridad
+            Importar un Excel o recuperar una copia
           </button>
         )}
 
@@ -389,7 +442,18 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           todos={apuntes}
           conCopia={!marcados}
           cerrar={() => setExportando(false)}
+          importar={(archivo, hojas) => setImportando({ archivo, hojas })}
           refrescar={refrescar}
+        />
+      )}
+
+      {importando && (
+        <Importar
+          {...importando}
+          apuntes={apuntes}
+          cerrar={() => setImportando(undefined)}
+          refrescar={refrescar}
+          importados={importados}
         />
       )}
 
