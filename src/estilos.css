@@ -1,0 +1,348 @@
+:root {
+  color-scheme: light dark;
+  --fondo: #f4f1ec;
+  --pieza: #ffffff;
+  --tinta: #221d19;
+  --suave: #6b6259;
+  --linea: #ddd6cc;
+  --gasto: #a93f2b;
+  --ingreso: #1f6f50;
+  --borde-gasto: #a93f2b;
+  --borde-ingreso: #1f6f50;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #171412;
+    --pieza: #27221e;
+    --tinta: #f3eee8;
+    --suave: #ada297;
+    --linea: #3a332d;
+    --gasto: #96361f;
+    --ingreso: #1b6146;
+    --borde-gasto: #cf7a66;
+    --borde-ingreso: #5fae8d;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.app {
+  --color: var(--gasto);
+  --borde: var(--borde-gasto);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+.app.ingreso {
+  --color: var(--ingreso);
+  --borde: var(--borde-ingreso);
+}
+
+.cabecera {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px 12px;
+  background: var(--color);
+  color: #fff;
+  border-radius: 0 0 24px 24px;
+  transition: background 0.2s;
+}
+
+.tipos,
+.pagos {
+  display: flex;
+  gap: 4px;
+}
+
+.tipos {
+  align-self: stretch;
+  padding: 3px;
+  border-radius: 14px;
+  background: rgb(0 0 0 / 0.2);
+}
+
+.tipos button {
+  flex: 1;
+  min-height: 40px;
+  border-radius: 11px;
+  font-weight: 600;
+}
+
+.tipos [aria-pressed='true'] {
+  background: #fff;
+  color: var(--color);
+}
+
+.importe {
+  margin: auto 0 0;
+  font-size: clamp(52px, 17vw, 72px);
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.importe.largo {
+  font-size: clamp(38px, 12vw, 52px);
+}
+
+.importe.vacio {
+  opacity: 0.65;
+}
+
+.aviso {
+  min-height: 20px;
+  margin-bottom: auto;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pagos button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 20px;
+  font-size: 15px;
+}
+
+.pagos [aria-pressed='true'] {
+  background: rgb(0 0 0 / 0.22);
+  font-weight: 700;
+}
+
+.categorias,
+.teclado {
+  display: grid;
+  gap: 8px;
+  padding: 0 14px;
+}
+
+.categorias {
+  grid-template-columns: 1fr 1fr;
+}
+
+.categorias button {
+  min-height: 50px;
+  padding: 4px 8px;
+  border-radius: 14px;
+  border: 1.5px solid var(--borde);
+  background: var(--pieza);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.categorias button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+.categorias button:active {
+  background: var(--color);
+  color: #fff;
+}
+
+.teclado {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.teclado button {
+  height: clamp(46px, 7.2dvh, 62px);
+  border-radius: 14px;
+  background: var(--pieza);
+  font-size: 26px;
+  font-weight: 500;
+}
+
+.teclado button:active {
+  background: var(--linea);
+}
+
+.ultimo {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 54px;
+  margin: 0 14px;
+  padding: 4px 4px 4px 12px;
+  border-radius: 14px;
+  border: 1.5px solid transparent;
+}
+
+.ultimo.nuevo {
+  border-color: var(--borde-ingreso);
+  background: var(--pieza);
+}
+
+.ultimo p,
+.ultimo small {
+  color: var(--suave);
+  font-size: 13px;
+}
+
+.ficha {
+  flex: 1;
+  min-width: 0;
+}
+
+.ficha strong,
+.ficha small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ficha strong {
+  font-size: 15px;
+}
+
+.ultimo button {
+  min-height: 44px;
+  padding: 0 9px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ayuda {
+  margin: 0 14px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--pieza);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.ayuda button {
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+/* Arriba, para que el teclado del iPhone no lo tape. */
+dialog {
+  width: min(92vw, 420px);
+  margin: calc(env(safe-area-inset-top) + 24px) auto auto;
+  padding: 18px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--pieza);
+  color: var(--tinta);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.5);
+}
+
+dialog form {
+  display: grid;
+  gap: 12px;
+}
+
+dialog label {
+  font-weight: 700;
+}
+
+dialog input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1.5px solid var(--suave);
+  border-radius: 12px;
+  background: var(--fondo);
+  color: inherit;
+  font: inherit;
+  font-size: 17px;
+}
+
+dialog form div {
+  display: flex;
+  gap: 8px;
+}
+
+dialog button {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+dialog .principal {
+  background: var(--color);
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cabecera {
+    transition: none;
+  }
+}
+
+/* iPhone SE y similares: todo cabe sin desplazar la pantalla. */
+@media (max-height: 700px) {
+  .app {
+    gap: 7px;
+  }
+
+  .importe {
+    font-size: 46px;
+  }
+
+  .importe.largo {
+    font-size: 38px;
+  }
+
+  .categorias {
+    gap: 6px;
+  }
+
+  .categorias button {
+    min-height: 44px;
+  }
+
+  .teclado button {
+    height: 44px;
+  }
+}
