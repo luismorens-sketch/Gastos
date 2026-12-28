@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { borrar, guardar } from './almacen';
 import { claveDia, enDia } from './fechas';
 import { aCentimos, aTexto } from './importe';
+import { despedir } from './movimiento';
+import { Plegable } from './Plegable';
 import { CATEGORIAS, OTROS, type Apunte, type Tipo } from './modelo';
 
 /** Acepta "1.234,5", "28,50" y también "28.50". */
@@ -44,7 +46,7 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
     try {
       await accion();
       await refrescar();
-      cerrar();
+      despedir(dialogo.current!);
     } catch {
       setError('No se ha podido guardar. Vuelve a intentarlo.');
     }
@@ -90,12 +92,12 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
             ))}
           </select>
         </label>
-        {categoria === OTROS && (
+        <Plegable abierto={categoria === OTROS}>
           <label>
             De qué se trata
             <input maxLength={80} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
           </label>
-        )}
+        </Plegable>
         <label>
           Fecha
           <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
@@ -106,7 +108,7 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
         </label>
         {error && <p role="alert">{error}</p>}
         <div>
-          <button type="button" onClick={() => dialogo.current!.close()}>
+          <button type="button" onClick={() => despedir(dialogo.current!)}>
             Cancelar
           </button>
           <button type="submit" className="principal">

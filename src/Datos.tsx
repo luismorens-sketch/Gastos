@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
 import { Editar } from './Editar';
@@ -6,9 +6,13 @@ import { Exportar } from './Exportar';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
+import { desvanecer, despedir, useRecolocar } from './movimiento';
+import { Plegable } from './Plegable';
 import { CATEGORIAS, conSigno, cuantos, nombre, type Apunte } from './modelo';
 
 const POR_PAGINA = 100;
+/** Milisegundos hasta que dejar pulsado un apunte lo selecciona. */
+const PULSACION_LARGA = 400;
 
 interface Props {
   apuntes: Apunte[];
@@ -28,6 +32,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [hecho, setHecho] = useState<{ texto: string; previos: Apunte[] }>();
   const [error, setError] = useState('');
   const confirmacion = useRef<HTMLDialogElement>(null);
+  const filas = useRef<HTMLUListElement>(null);
+  const pulsacion = useRef({ espera: 0, x: 0, y: 0, larga: false });
 
   const cambiar = (cambio: Partial<Filtros>) => {
     setFiltros({ ...filtros, ...cambio });
@@ -35,6 +41,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   };
 
   const lista = useMemo(() => filtrar(apuntes, filtros), [apuntes, filtros]);
+  const visibles = useMemo(() => lista.slice(0, limite), [lista, limite]);
+  useRecolocar(filas, visibles);
   // Solo cuentan los que se ven: un filtro nunca deja marcados ocultos que se borren sin querer.
   const seleccion = marcados ? lista.filter((a) => marcados.has(a.id)) : [];
   const todos = lista.length > 0 && seleccion.length === lista.length;
@@ -43,6 +51,40 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     const nuevos = new Set(marcados);
     if (!nuevos.delete(id)) nuevos.add(id);
     setMarcados(nuevos);
+  };
+
+  const empezarPulsacion = (e: PointerEvent<HTMLElement>, id: string) => {
+    clearTimeout(pulsacion.current.espera);
+    const fila = e.currentTarget;
+    pulsacion.current = {
+      x: e.clientX,
+      y: e.clientY,
+      larga: false,
+      espera: window.setTimeout(() => {
+        pulsacion.current.larga = true;
+        setHecho(undefined);
+        setMarcados(new Set([id]));
+        // La barra que aparece abajo podría taparlo.
+        setTimeout(() => fila.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 300);
+      }, PULSACION_LARGA),
+    };
+  };
+  const cortarPulsacion = () => clearTimeout(pulsacion.current.espera);
+  const moverPulsacion = (e: PointerEvent) => {
+    const { x, y } = pulsacion.current;
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 10) cortarPulsacion();
+  };
+
+  const tocar = (a: Apunte) => {
+    // El toque que llega al levantar el dedo tras una pulsación larga no cuenta.
+    if (pulsacion.current.larga) {
+      pulsacion.current.larga = false;
+      return;
+    }
+    if (marcados) return marcar(a.id);
+    // Deshacer después de editar pisaría lo editado.
+    setHecho(undefined);
+    setEditando(a);
   };
 
   const conDatos = async (accion: () => Promise<void>) => {
@@ -55,10 +97,14 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     }
   };
 
-  const borrarSeleccion = () => {
-    confirmacion.current!.close();
+  const borrarSeleccion = async () => {
+    if (!(await despedir(confirmacion.current!))) return;
     return conDatos(async () => {
-      await borrarVarios(seleccion.map((a) => a.id));
+      const mostrar = await desvanecer(filas.current!.querySelectorAll('[aria-pressed="true"]'));
+      await borrarVarios(seleccion.map((a) => a.id)).catch((e) => {
+        mostrar();
+        throw e;
+      });
       const n = seleccion.length;
       setHecho({ texto: `${cuantos(n)} ${n === 1 ? 'borrado' : 'borrados'}`, previos: seleccion });
       setMarcados(undefined);
@@ -178,7 +224,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <option value="menor">Menor importe</option>
             </select>
           </div>
-          {filtros.periodo === 'fechas' && (
+          <Plegable abierto={filtros.periodo === 'fechas'}>
             <div className="rango">
               <label>
                 Desde
@@ -199,14 +245,14 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                 />
               </label>
             </div>
-          )}
+          </Plegable>
           <div className="cuenta">
             <p role="status">
               {cuantos(lista.length)} · saldo{' '}
               <b>{formatear(suma(lista))}</b>
             </p>
             {hayFiltros && (
-              <button onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
+              <button className="aparece" onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
                 Quitar filtros
               </button>
             )}
@@ -226,25 +272,32 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           </button>
         )}
 
-        <ul className="lista">
-          {lista.slice(0, limite).map((a) => {
+        <ul ref={filas} className={marcados ? 'lista eligiendo' : 'lista'}>
+          {visibles.map((a) => {
             const dia = claveDia(new Date(a.fecha));
             const cabecera = porDias && dia !== diaAnterior;
             diaAnterior = dia;
             return (
-              <li key={a.id}>
+              <li key={a.id} data-id={a.id}>
                 {cabecera && <h2>{nombreDia(dia)}</h2>}
                 <button
                   className="fila"
                   aria-pressed={marcados ? marcados.has(a.id) : undefined}
-                  onClick={() => {
-                    if (marcados) return marcar(a.id);
-                    // Deshacer después de editar pisaría lo editado.
-                    setHecho(undefined);
-                    setEditando(a);
+                  onPointerDown={(e) => {
+                    pulsacion.current.larga = false;
+                    if (!marcados && e.isPrimary && e.button === 0) empezarPulsacion(e, a.id);
                   }}
+                  onPointerMove={moverPulsacion}
+                  onPointerUp={cortarPulsacion}
+                  onPointerCancel={cortarPulsacion}
+                  onPointerLeave={cortarPulsacion}
+                  onContextMenu={(e) => e.preventDefault()}
+                  onClick={() => tocar(a)}
                 >
-                  {marcados && <i className="casilla">{marcados.has(a.id) && '✓'}</i>}
+                  <svg className="casilla" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="11" />
+                    <path pathLength="1" d="M7 12.5l3.5 3.5L17 9" />
+                  </svg>
                   <span>
                     <strong>{nombre(a)}</strong>
                     <small>{[!porDias && nombreDia(dia), a.nota].filter(Boolean).join(' · ')}</small>
@@ -274,7 +327,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         )}
       </main>
 
-      {(marcados || hecho || error) && (
+      <Plegable abierto={Boolean(marcados || hecho || error)}>
         <div className="acciones">
           <div>
             <p role="status">
@@ -328,7 +381,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             </div>
           )}
         </div>
-      )}
+      </Plegable>
 
       {exportando && (
         <Exportar
@@ -353,7 +406,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <b>¿Borrar {cuantos(seleccion.length)}?</b>
         </p>
         <div>
-          <button onClick={() => confirmacion.current!.close()}>Cancelar</button>
+          <button onClick={() => despedir(confirmacion.current!)}>Cancelar</button>
           <button className="peligro" onClick={borrarSeleccion}>
             Borrar
           </button>

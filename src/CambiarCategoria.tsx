@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { despedir } from './movimiento';
+import { Plegable } from './Plegable';
 import { CATEGORIAS, conCategoria, OTROS, type Apunte } from './modelo';
 
 interface Props {
@@ -18,9 +20,9 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
   // Gastos e ingresos tienen categorías distintas y aquí no se cambia el tipo.
   const mezcla = apuntes.some((a) => a.tipo !== tipo);
 
-  const enviar = (e: FormEvent) => {
+  const enviar = async (e: FormEvent) => {
     e.preventDefault();
-    if (!categoria) return;
+    if (!categoria || !(await despedir(dialogo.current!))) return;
     aplicar(
       apuntes.map((a) => conCategoria(a, categoria, detalle)),
       categoria,
@@ -54,14 +56,14 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
             ))}
           </div>
         )}
-        {categoria === OTROS && (
+        <Plegable abierto={categoria === OTROS}>
           <label>
             De qué se trata (opcional)
             <input maxLength={80} value={detalle} onChange={(e) => setDetalle(e.target.value)} />
           </label>
-        )}
+        </Plegable>
         <div>
-          <button type="button" onClick={() => dialogo.current!.close()}>
+          <button type="button" onClick={() => despedir(dialogo.current!)}>
             {mezcla ? 'Entendido' : 'Cancelar'}
           </button>
           {!mezcla && (

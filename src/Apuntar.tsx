@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { borrar, guardar } from './almacen';
 import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
+import { despedir, sacudir } from './movimiento';
 import { CATEGORIAS, nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 // Cuatro columnas; Guardar ocupa las tres filas de debajo de Borrar.
@@ -38,6 +39,8 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const [verAyuda, setVerAyuda] = useState(esIphone && !instalada);
   const dialogo = useRef<HTMLDialogElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
+  const cifra = useRef<HTMLOutputElement>(null);
+  const categorias = useRef<HTMLElement>(null);
   const ocupado = useRef(false);
 
   const teclear = useCallback((tecla: Tecla) => {
@@ -98,8 +101,14 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const listo = aCentimos(texto) > 0 && categoria !== undefined;
 
   const apuntar = () => {
-    if (aCentimos(texto) === 0) return setAviso('Escribe el importe');
-    if (!categoria) return setAviso('Elige una categoría');
+    if (aCentimos(texto) === 0) {
+      sacudir(cifra.current);
+      return setAviso('Escribe el importe');
+    }
+    if (!categoria) {
+      sacudir(categorias.current);
+      return setAviso('Elige una categoría');
+    }
     return conDatos(async () => {
       const ahora = new Date();
       await guardar({
@@ -154,7 +163,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
 
   const alEnviar = () => {
     const valor = entrada.current!.value.trim();
-    dialogo.current!.close();
+    despedir(dialogo.current!);
     if (campo === 'detalle') setDetalle(valor);
     else if (ultimo) conDatos(() => guardar({ ...ultimo, nota: valor || undefined }));
   };
@@ -169,11 +178,18 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
             </button>
           ))}
         </div>
-        <output className={`importe${texto.length > 7 ? ' largo' : ''}${texto ? '' : ' vacio'}`}>
-          {mostrarTecleado(texto)} €
+        <output
+          ref={cifra}
+          className={`importe${texto.length > 7 ? ' largo' : ''}${texto ? '' : ' vacio'}`}
+        >
+          {/* Una pieza por cifra: solo se anima la que se acaba de teclear. */}
+          {[...mostrarTecleado(texto)].map((c, i) => (
+            <span key={texto ? i : `vacio${i}`}>{c}</span>
+          ))}{' '}
+          €
         </output>
         <p className="aviso" role="status">
-          {aviso}
+          {aviso && <span key={aviso}>{aviso}</span>}
         </p>
         <div className="dias" role="group" aria-label="Fecha del apunte">
           <label className="calendario">
@@ -232,7 +248,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         </aside>
       ) : (
         <>
-          <section className="categorias" aria-label="Categorías">
+          <section key={tipo} ref={categorias} className="categorias" aria-label="Categorías">
             {CATEGORIAS[tipo].map((c) => (
               <button key={c} aria-pressed={categoria === c} onClick={() => tocarCategoria(c)}>
                 {c}
@@ -261,7 +277,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
             {ultimo ? (
               <>
                 <div className="ficha" role="status">
-                  <strong>
+                  <strong key={ultimo.id}>
                     {recienGuardado && '✓ '}
                     {ultimo.tipo === 'ingreso' && '+'}
                     {formatear(ultimo.centimos)} · {nombre(ultimo)}
@@ -293,7 +309,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
           </label>
           <input id="texto-libre" ref={entrada} maxLength={80} autoComplete="off" enterKeyHint="done" />
           <div>
-            <button type="button" onClick={() => dialogo.current!.close()}>
+            <button type="button" onClick={() => despedir(dialogo.current!)}>
               Cancelar
             </button>
             <button type="submit" className="principal">

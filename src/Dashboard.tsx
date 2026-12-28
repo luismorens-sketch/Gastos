@@ -1,7 +1,8 @@
-import { useMemo, useState, type PointerEvent } from 'react';
+import { useMemo, useState, type CSSProperties, type PointerEvent } from 'react';
 import { acumulado, evolucion, marcas, porCategoria, totales } from './estadisticas';
 import { claveMes, diasDelMes, mesCorto, nombreMes, sumarMeses } from './fechas';
 import { formatear, redondear } from './importe';
+import { Plegable } from './Plegable';
 import type { Apunte, Tipo } from './modelo';
 
 interface Props {
@@ -34,7 +35,11 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
           <button aria-label="Mes anterior" onClick={() => setMes(anterior)}>
             ‹
           </button>
-          <span role="status">{nombreMes(mes)}</span>
+          <span role="status">
+            <span key={mes} className="aparece">
+              {nombreMes(mes)}
+            </span>
+          </span>
           <button
             aria-label="Mes siguiente"
             disabled={mes >= actual}
@@ -45,7 +50,9 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
         </div>
         <p className="saldo">
           <small>Saldo del mes</small>
-          {formatear(t.ingreso - t.gasto)}
+          <span key={mes} className="aparece">
+            {formatear(t.ingreso - t.gasto)}
+          </span>
         </p>
       </header>
 
@@ -76,7 +83,7 @@ export function Dashboard({ apuntes, verCategoria }: Props) {
             Sin {tipo === 'gasto' ? 'gastos' : 'ingresos'} en {nombreMes(mes).toLowerCase()}.
           </p>
         ) : (
-          <ul className="reparto">
+          <ul key={tipo} className="reparto">
             {reparto.map(({ categoria, centimos }) => (
               <li key={categoria}>
                 <button onClick={() => verCategoria(mes, tipo, categoria)}>
@@ -116,7 +123,9 @@ function Cifra(p: {
       <h2>
         <i className={`marca ${p.clase}`} /> {p.titulo}
       </h2>
-      <strong>{formatear(p.valor)}</strong>
+      <strong key={p.valor} className="aparece">
+        {formatear(p.valor)}
+      </strong>
       <small>
         {cambio === undefined
           ? `Sin datos en ${p.comparado}`
@@ -194,8 +203,8 @@ function Ritmo(p: { apuntes: Apunte[]; mes: string; anterior: string; hastaDia?:
       >
         <Eje valores={eje} y={y} />
         <line className="cursor" x1={x(i)} x2={x(i)} y1={ARRIBA} y2={BASE} />
-        <path className="linea previo" d={linea(previo)} />
-        <path className="linea gasto" d={linea(este)} />
+        <path key={p.anterior} className="linea previo" pathLength="1" d={linea(previo)} />
+        <path key={p.mes} className="linea gasto" pathLength="1" d={linea(este)} />
         {i < previo.length && <circle className="punto previo" cx={x(i)} cy={y(previo[i])} r="4" />}
         {i < este.length && <circle className="punto gasto" cx={x(i)} cy={y(este[i])} r="4.5" />}
         <g className="eje">
@@ -217,6 +226,7 @@ function Evolucion(p: {
   elegir: (mes: string) => void;
 }) {
   // La ventana no se mueve al elegir un mes que ya se ve.
+  const [verTabla, setVerTabla] = useState(false);
   const ultimo = p.mes > sumarMeses(p.actual, -12) ? p.actual : p.mes;
   const meses = useMemo(() => evolucion(p.apuntes, ultimo), [p.apuntes, ultimo]);
   const maximo = Math.max(...meses.map((m) => Math.max(m.gasto, m.ingreso)));
@@ -253,7 +263,8 @@ function Evolucion(p: {
       >
         <rect
           className="elegido"
-          x={IZQ + meses.indexOf(elegido) * banda}
+          x={IZQ}
+          style={{ transform: `translateX(${meses.indexOf(elegido) * banda}px)` }}
           y={ARRIBA - 6}
           width={banda}
           height={ALTO - ARRIBA + 6}
@@ -263,7 +274,7 @@ function Evolucion(p: {
         {meses.map((m, i) => {
           const centro = IZQ + (i + 0.5) * banda;
           return (
-            <g key={m.mes}>
+            <g key={m.mes} style={{ '--i': i, '--base': `${BASE}px` } as CSSProperties}>
               <path className="ingreso" d={barra(centro - grosor - 1, m.ingreso)} />
               <path className="gasto" d={barra(centro + 1, m.gasto)} />
               <text x={centro} y={ALTO - 6} textAnchor="middle">
@@ -274,8 +285,13 @@ function Evolucion(p: {
         })}
       </svg>
       <p className="pista">Toca un mes para verlo arriba.</p>
-      <details>
-        <summary>Ver en una tabla</summary>
+      <button className="desplegar" aria-expanded={verTabla} onClick={() => setVerTabla(!verTabla)}>
+        Ver en una tabla
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 9l6 6 6-6" />
+        </svg>
+      </button>
+      <Plegable abierto={verTabla}>
         <table>
           <thead>
             <tr>
@@ -298,7 +314,7 @@ function Evolucion(p: {
             ))}
           </tbody>
         </table>
-      </details>
+      </Plegable>
     </section>
   );
 }

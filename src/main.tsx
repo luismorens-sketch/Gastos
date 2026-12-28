@@ -5,6 +5,8 @@ import { vigilarVersiones } from './actualizar';
 import './estilos.css';
 
 vigilarVersiones();
+// Sin nadie escuchando los toques, Safari no aplica :active y los botones no se hunden.
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

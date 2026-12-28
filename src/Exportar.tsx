@@ -4,6 +4,7 @@ import { crearCopia, faltan, leerCopia } from './copia';
 import { entregar } from './entregar';
 import { crearExcel } from './excel';
 import { claveDia, nombreDia } from './fechas';
+import { despedir } from './movimiento';
 import { cuantos, type Apunte } from './modelo';
 
 const ULTIMA_COPIA = 'ultima-copia';
@@ -136,9 +137,9 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
             Recuperar una copia
             <input type="file" accept=".json,application/json" onChange={abrirCopia} />
           </label>
-          {aviso && <p role="status">{aviso}</p>}
+          {aviso && <p key={aviso} role="status" className="aparece">{aviso}</p>}
           {recuperables.length > 0 && (
-            <button className="principal" onClick={recuperar}>
+            <button className="principal aparece" onClick={recuperar}>
               Recuperar {recuperables.length}
             </button>
           )}
@@ -146,7 +147,7 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, refrescar }: Prop
       )}
 
       {error && <p role="alert">{error}</p>}
-      <button onClick={() => dialogo.current!.close()}>Cerrar</button>
+      <button onClick={() => despedir(dialogo.current!)}>Cerrar</button>
     </dialog>
   );
 }

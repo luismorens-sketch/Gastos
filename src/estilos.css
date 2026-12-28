@@ -15,6 +15,9 @@
   --g-gasto: #a93f2b;
   --g-ingreso: #2f9e75;
   --g-previo: #8c8278;
+  --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Se pasa un poco y vuelve. */
+  --rebote: cubic-bezier(0.34, 1.5, 0.64, 1);
   font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
 }
 
@@ -62,6 +65,7 @@ button {
   border: 0;
   background: none;
   touch-action: manipulation;
+  -webkit-touch-callout: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
@@ -156,7 +160,6 @@ button:focus-visible {
   background: var(--color);
   color: #fff;
   border-radius: 0 0 24px 24px;
-  transition: background 0.2s;
 }
 
 .tipos,
@@ -165,22 +168,51 @@ button:focus-visible {
   gap: 4px;
 }
 
+/* La ficha blanca se desliza hasta la opción marcada. */
 .tipos {
+  --n: 2;
+  --i: 0;
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   align-self: stretch;
   padding: 3px;
   border-radius: 14px;
   background: rgb(0 0 0 / 0.2);
 }
 
+.tipos::before {
+  content: '';
+  position: absolute;
+  inset: 3px auto 3px 3px;
+  width: calc((100% - 6px - 4px * (var(--n) - 1)) / var(--n));
+  border-radius: 11px;
+  background: #fff;
+  transform: translateX(calc(var(--i) * (100% + 4px)));
+  transition: transform 0.28s var(--curva);
+}
+
+.tipos:has(> :nth-child(3)) {
+  --n: 3;
+}
+
+.tipos:has(> :nth-child(2)[aria-pressed='true']) {
+  --i: 1;
+}
+
+.tipos:has(> :nth-child(3)[aria-pressed='true']) {
+  --i: 2;
+}
+
 .tipos button {
-  flex: 1;
+  position: relative;
   min-height: 40px;
   border-radius: 11px;
   font-weight: 600;
 }
 
 .tipos [aria-pressed='true'] {
-  background: #fff;
   color: var(--color);
 }
 
@@ -473,12 +505,6 @@ dialog .principal {
   color: #fff;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cabecera {
-    transition: none;
-  }
-}
-
 /* Datos y Dashboard */
 .vista {
   flex: 1;
@@ -544,13 +570,17 @@ dialog .principal {
   background: var(--linea);
 }
 
-.tipos.claro [aria-pressed='true'] {
+.tipos.claro::before {
   background: var(--marcado);
+}
+
+.tipos.claro [aria-pressed='true'] {
   color: var(--tinta);
 }
 
 .filtros {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: 8px;
   padding: 12px 14px 4px;
 }
@@ -674,27 +704,62 @@ dialog .principal {
   text-align: left;
 }
 
+.fila:not(:focus-visible) {
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+}
+
 .fila[aria-pressed='true'] {
   outline: 2px solid var(--borde-gasto);
   outline-offset: -2px;
 }
 
+/* Fuera del modo selección está plegada, sin ocupar sitio. */
 .casilla {
-  flex: 0 0 24px;
+  flex: none;
+  width: 24px;
   height: 24px;
-  border: 2px solid var(--suave);
-  border-radius: 50%;
-  color: #fff;
-  font-size: 15px;
-  font-style: normal;
-  font-weight: 700;
-  line-height: 20px;
-  text-align: center;
+  margin-right: -34px;
+  opacity: 0;
+  transform: scale(0.4);
+  fill: none;
+  stroke: var(--suave);
+  stroke-width: 2;
+  transition:
+    margin 0.25s var(--curva),
+    opacity 0.2s,
+    transform 0.25s var(--curva);
 }
 
-[aria-pressed='true'] > .casilla {
-  border-color: var(--gasto);
-  background: var(--gasto);
+.eligiendo .casilla {
+  margin-right: 0;
+  opacity: 1;
+  transform: none;
+}
+
+.casilla circle {
+  transition:
+    fill 0.15s,
+    stroke 0.15s;
+}
+
+.casilla path {
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.2;
+  transition: stroke-dashoffset 0.2s ease-out;
+}
+
+[aria-pressed='true'] > .casilla circle {
+  fill: var(--gasto);
+  stroke: var(--gasto);
+}
+
+[aria-pressed='true'] > .casilla path {
+  stroke-dashoffset: 0;
 }
 
 .acciones > div {
@@ -1062,11 +1127,28 @@ i.previo {
   margin-top: 6px;
 }
 
-summary {
-  min-height: 40px;
-  padding-top: 12px;
+.desplegar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
   font-size: 15px;
   font-weight: 600;
+}
+
+.tarjeta .desplegar svg {
+  width: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.28s var(--curva);
+}
+
+.desplegar[aria-expanded='true'] svg {
+  transform: rotate(180deg);
 }
 
 table {
@@ -1094,7 +1176,13 @@ td:first-child {
 }
 
 .editar form {
+  display: flex;
+  flex-direction: column;
   gap: 9px;
+}
+
+.editar form > button {
+  flex: none;
 }
 
 .editar .tipos button {
@@ -1134,5 +1222,259 @@ td:first-child {
 
   .categorias {
     gap: 6px;
+  }
+}
+
+/* Movimiento: todo responde al dedo al instante y ninguna animación hace esperar. */
+.plegable {
+  --hueco: 0px;
+  display: grid;
+  grid-template-rows: 0fr;
+  gap: 0;
+  margin-top: calc(-1 * var(--hueco));
+  opacity: 0;
+  transition:
+    grid-template-rows 0.28s var(--curva),
+    margin 0.28s var(--curva),
+    opacity 0.2s;
+}
+
+.plegable.abierto {
+  grid-template-rows: 1fr;
+  margin-top: 0;
+  opacity: 1;
+}
+
+.plegable > div {
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* La separación que añade su contenedor, para que cerrado no deje un hueco. */
+.filtros .plegable {
+  --hueco: 8px;
+}
+
+.editar .plegable {
+  --hueco: 9px;
+}
+
+button,
+select,
+.calendario,
+.archivo,
+.barra input {
+  transition:
+    transform 0.3s var(--rebote),
+    background-color 0.2s,
+    border-color 0.2s,
+    outline-color 0.2s,
+    color 0.2s,
+    opacity 0.2s;
+}
+
+.cabecera,
+.ultimo {
+  transition:
+    background-color 0.25s,
+    border-color 0.25s;
+}
+
+.importe {
+  transition:
+    font-size 0.2s var(--curva),
+    opacity 0.2s;
+}
+
+button:not(:disabled):active,
+select:active,
+.calendario:active,
+.archivo:active {
+  transform: scale(0.94);
+  /* Se hunde al momento; lo que se nota es la vuelta. */
+  transition-duration: 0.06s;
+}
+
+/* Se va hundiendo mientras se mantiene pulsado, hasta que queda seleccionado. */
+.fila:not(:disabled):active {
+  transform: scale(0.965);
+  transition-duration: 0.4s;
+  transition-timing-function: ease-out;
+}
+
+.eligiendo .fila:active {
+  transition-duration: 0.06s;
+}
+
+.reparto button:not(:disabled):active,
+.opciones button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+.barra input:focus {
+  background: rgb(255 255 255 / 0.24);
+  outline: none;
+}
+
+.pestanas {
+  position: relative;
+}
+
+.pestanas svg {
+  transition: transform 0.35s var(--rebote);
+}
+
+.pestanas [aria-current] svg {
+  transform: translateY(-1px) scale(1.12);
+}
+
+.aparece,
+.vista > :not(.barra, dialog),
+.apuntar > :not(.cabecera, dialog),
+.aviso span,
+.ficha strong {
+  animation: aparecer 0.24s var(--curva) backwards;
+}
+
+span.aparece,
+.aviso span {
+  display: inline-block;
+}
+
+.ultimo.nuevo {
+  animation: asentar 0.4s var(--rebote);
+}
+
+.importe span {
+  display: inline-block;
+  animation: teclear 0.18s var(--curva);
+}
+
+.guardar.listo {
+  animation: listo 0.35s var(--rebote);
+}
+
+dialog[open] {
+  animation: abrir 0.28s var(--rebote);
+}
+
+dialog[open]::backdrop {
+  animation: velar 0.2s;
+}
+
+dialog[data-saliendo] {
+  pointer-events: none;
+  animation: cerrar 0.15s ease-in forwards;
+}
+
+dialog[data-saliendo]::backdrop {
+  animation: desvelar 0.15s forwards;
+}
+
+.reparto i i {
+  transform-origin: left;
+  animation: crecer-ancho 0.5s var(--curva) backwards;
+  transition: width 0.4s var(--curva);
+}
+
+.tarjeta svg path:is(.gasto, .ingreso):not(.linea) {
+  transform-origin: 0 var(--base);
+  animation: crecer-alto 0.45s var(--curva) backwards;
+  animation-delay: calc(var(--i) * 18ms);
+}
+
+.tarjeta svg path.linea {
+  animation: trazar 0.7s var(--curva);
+}
+
+.tarjeta svg .elegido {
+  transition: transform 0.3s var(--curva);
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes asentar {
+  from {
+    transform: scale(0.94);
+  }
+}
+
+@keyframes teclear {
+  from {
+    opacity: 0;
+    transform: translateY(0.18em) scale(0.85);
+  }
+}
+
+@keyframes listo {
+  40% {
+    transform: scale(1.05);
+  }
+}
+
+@keyframes abrir {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+}
+
+@keyframes cerrar {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes velar {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes desvelar {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes crecer-ancho {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes crecer-alto {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes trazar {
+  from {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Ajustes del iPhone, Accesibilidad, Reducir movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after,
+  ::backdrop {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: 0.01ms !important;
   }
 }
