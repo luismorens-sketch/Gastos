@@ -4,7 +4,8 @@ import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
 import { CATEGORIAS, nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
-const TECLAS: Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'borrar'];
+// Cuatro columnas; Guardar ocupa las tres filas de debajo de Borrar.
+const TECLAS: Tecla[] = ['1', '2', '3', 'borrar', '4', '5', '6', '7', '8', '9', ',', '0'];
 
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 // Chrome, Firefox, Edge y la app de Google en iOS se identifican así.
@@ -23,6 +24,9 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const total = apuntes.length;
   const [tipo, setTipo] = useState<Tipo>('gasto');
   const [texto, setTexto] = useState('');
+  const [categoria, setCategoria] = useState<string>();
+  /** Texto libre de Otros. */
+  const [detalle, setDetalle] = useState('');
   const [hoy, setHoy] = useState(() => claveDia(new Date()));
   /** Sin valor es hoy, para que no se quede en ayer si la app sigue abierta a medianoche. */
   const [elegido, setElegido] = useState<string>();
@@ -70,7 +74,10 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   }, [teclear, visible]);
 
   const cambiarTipo = (nuevo: Tipo) => {
+    if (nuevo === tipo) return;
     setTipo(nuevo);
+    setCategoria(undefined);
+    setDetalle('');
     setAviso('');
   };
 
@@ -88,8 +95,12 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
     }
   };
 
-  const apuntar = (categoria: string, detalle?: string) =>
-    conDatos(async () => {
+  const listo = aCentimos(texto) > 0 && categoria !== undefined;
+
+  const apuntar = () => {
+    if (aCentimos(texto) === 0) return setAviso('Escribe el importe');
+    if (!categoria) return setAviso('Elige una categoría');
+    return conDatos(async () => {
       const ahora = new Date();
       await guardar({
         id: crypto.randomUUID(),
@@ -98,17 +109,20 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         fecha: enDia(elegido ?? claveDia(ahora), ahora),
         creado: ahora.toISOString(),
         categoria,
-        ...(detalle && { detalle }),
+        ...(categoria === OTROS && detalle && { detalle }),
       });
       setTexto('');
+      setCategoria(undefined);
+      setDetalle('');
       setTipo('gasto');
       setElegido(undefined);
       setHoy(claveDia(ahora));
       setRecienGuardado(true);
       setAviso(elegido ? `✓ Guardado: ${diaCorto(elegido, hoy)}` : '✓ Guardado');
     });
+  };
 
-  /** Recupera el importe: lo normal es deshacer por haber tocado otra categoría. */
+  /** Devuelve el apunte a la pantalla para corregirlo y guardarlo otra vez. */
   const deshacer = () =>
     conDatos(async () => {
       if (!ultimo) return;
@@ -116,6 +130,8 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
       setTipo(ultimo.tipo);
       elegirDia(claveDia(new Date(ultimo.fecha)));
       setTexto(aTexto(ultimo.centimos));
+      setCategoria(ultimo.categoria);
+      setDetalle(ultimo.detalle ?? '');
       setRecienGuardado(false);
       setAviso('');
     });
@@ -128,16 +144,18 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
     entrada.current!.focus();
   };
 
-  const tocarCategoria = (categoria: string) => {
-    if (aCentimos(texto) === 0) return setAviso('Escribe primero el importe');
-    if (categoria === OTROS) pedirTexto('detalle');
-    else apuntar(categoria);
+  const tocarCategoria = (nueva: string) => {
+    // Otros ya seleccionado: el segundo toque es para escribir de qué se trata.
+    if (nueva === OTROS && categoria === OTROS) return pedirTexto('detalle', detalle);
+    setCategoria(nueva);
+    setAviso('');
+    setRecienGuardado(false);
   };
 
   const alEnviar = () => {
     const valor = entrada.current!.value.trim();
     dialogo.current!.close();
-    if (campo === 'detalle') apuntar(OTROS, valor);
+    if (campo === 'detalle') setDetalle(valor);
     else if (ultimo) conDatos(() => guardar({ ...ultimo, nota: valor || undefined }));
   };
 
@@ -216,18 +234,27 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         <>
           <section className="categorias" aria-label="Categorías">
             {CATEGORIAS[tipo].map((c) => (
-              <button key={c} onClick={() => tocarCategoria(c)}>
+              <button key={c} aria-pressed={categoria === c} onClick={() => tocarCategoria(c)}>
                 {c}
+                {c === OTROS && categoria === OTROS && <small>✎ {detalle || 'Añadir texto'}</small>}
               </button>
             ))}
           </section>
 
           <section className="teclado" aria-label="Teclado">
             {TECLAS.map((t) => (
-              <button key={t} onClick={() => teclear(t)} aria-label={t === 'borrar' ? 'Borrar' : undefined}>
+              <button
+                key={t}
+                className={t === '0' ? 'cero' : undefined}
+                onClick={() => teclear(t)}
+                aria-label={t === 'borrar' ? 'Borrar' : undefined}
+              >
                 {t === 'borrar' ? '⌫' : t}
               </button>
             ))}
+            <button className={listo ? 'guardar listo' : 'guardar'} onClick={apuntar}>
+              Guardar
+            </button>
           </section>
 
           <footer className={`ultimo${recienGuardado ? ' nuevo' : ''}`}>
@@ -270,7 +297,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
               Cancelar
             </button>
             <button type="submit" className="principal">
-              Guardar
+              {campo === 'detalle' ? 'Aceptar' : 'Guardar'}
             </button>
           </div>
         </form>
