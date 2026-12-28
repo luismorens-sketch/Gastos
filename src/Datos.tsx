@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Editar } from './Editar';
-import { claveDia, claveMes, hora, nombreDia, nombreMes } from './fechas';
+import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
-import { CATEGORIAS, conSigno, nombre, PAGOS, type Apunte } from './modelo';
+import { CATEGORIAS, conSigno, nombre, type Apunte } from './modelo';
 
 const POR_PAGINA = 100;
 
@@ -30,9 +30,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   );
 
   // Las que haya en los apuntes también cuentan, por si alguna deja de estar en la lista.
-  const opciones = (fijas: string[], campo: 'categoria' | 'pago') => [
-    ...new Set([...fijas, ...apuntes.map((a) => a[campo])]),
-  ];
+  const opciones = (fijas: string[]) => [...new Set([...fijas, ...apuntes.map((a) => a.categoria)])];
   const tipos = filtros.tipo === 'todos' ? (['gasto', 'ingreso'] as const) : [filtros.tipo];
   const meses = [...new Set(apuntes.map((a) => claveMes(new Date(a.fecha))))];
   if (/^\d/.test(filtros.periodo) && !meses.includes(filtros.periodo)) meses.unshift(filtros.periodo);
@@ -60,7 +58,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             <button
               key={t}
               aria-pressed={filtros.tipo === t}
-              onClick={() => cambiar({ tipo: t, categoria: '', pago: '' })}
+              onClick={() => cambiar({ tipo: t, categoria: '' })}
             >
               {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
             </button>
@@ -93,19 +91,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             onChange={(e) => cambiar({ categoria: e.target.value })}
           >
             <option value="">Categoría: todas</option>
-            {opciones(tipos.flatMap((t) => CATEGORIAS[t]), 'categoria').map((c) => (
+            {opciones(tipos.flatMap((t) => CATEGORIAS[t])).map((c) => (
               <option key={c}>{c}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Forma de pago"
-            className={filtros.pago ? 'activo' : ''}
-            value={filtros.pago}
-            onChange={(e) => cambiar({ pago: e.target.value })}
-          >
-            <option value="">Pago: todos</option>
-            {opciones(tipos.flatMap((t) => PAGOS[t]), 'pago').map((p) => (
-              <option key={p}>{p}</option>
             ))}
           </select>
           <select
@@ -173,10 +160,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <button className="fila" onClick={() => setEditando(a)}>
                 <span>
                   <strong>{nombre(a)}</strong>
-                  <small>
-                    {porDias ? hora(a.fecha) : nombreDia(dia)} · {a.pago}
-                    {a.nota && ` · ${a.nota}`}
-                  </small>
+                  <small>{[!porDias && nombreDia(dia), a.nota].filter(Boolean).join(' · ')}</small>
                 </span>
                 <b className={a.tipo}>
                   {a.tipo === 'ingreso' ? '+' : '−'}

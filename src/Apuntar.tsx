@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { borrar, guardar } from './almacen';
+import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
-import { CATEGORIAS, nombre, OTROS, PAGOS, type Apunte, type Tipo } from './modelo';
+import { CATEGORIAS, nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 const TECLAS: Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'borrar'];
 
@@ -9,18 +10,6 @@ const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
 // Chrome, Firefox, Edge y la app de Google en iOS se identifican así.
 const otroNavegador = /CriOS|FxiOS|EdgiOS|GSA/.test(navigator.userAgent);
 const instalada = matchMedia('(display-mode: standalone)').matches;
-
-const leerPago = (tipo: Tipo) => {
-  const guardado = localStorage.getItem(`pago-${tipo}`);
-  return guardado && PAGOS[tipo].includes(guardado) ? guardado : PAGOS[tipo][0];
-};
-
-const cuando = (iso: string) => {
-  const fecha = new Date(iso);
-  const hora = fecha.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  const esHoy = fecha.toDateString() === new Date().toDateString();
-  return `${esHoy ? 'Hoy' : fecha.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}, ${hora}`;
-};
 
 interface Props {
   visible: boolean;
@@ -30,11 +19,15 @@ interface Props {
 }
 
 export function Apuntar({ visible, apuntes, refrescar }: Props) {
-  const ultimo = apuntes.at(0);
+  const ultimo = useMemo(() => ultimoMetido(apuntes), [apuntes]);
   const total = apuntes.length;
   const [tipo, setTipo] = useState<Tipo>('gasto');
   const [texto, setTexto] = useState('');
-  const [pago, setPago] = useState(() => leerPago('gasto'));
+  const [hoy, setHoy] = useState(() => claveDia(new Date()));
+  /** Sin valor es hoy, para que no se quede en ayer si la app sigue abierta a medianoche. */
+  const [elegido, setElegido] = useState<string>();
+  /** El último día sacado del calendario queda a mano, por si hay varios gastos de ese día. */
+  const [delCalendario, setDelCalendario] = useState<string>();
   const [recienGuardado, setRecienGuardado] = useState(false);
   const [aviso, setAviso] = useState('');
   const [campo, setCampo] = useState<'detalle' | 'nota'>('detalle');
@@ -50,6 +43,21 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   }, []);
 
   useEffect(() => {
+    const ponerHoy = () => setHoy(claveDia(new Date()));
+    document.addEventListener('visibilitychange', ponerHoy);
+    return () => document.removeEventListener('visibilitychange', ponerHoy);
+  }, []);
+
+  const dia = elegido ?? hoy;
+  const recientes = [-3, -2, -1, 0].map((n) => sumarDias(hoy, n));
+  const dias =
+    delCalendario && !recientes.includes(delCalendario)
+      ? [delCalendario, ...recientes.slice(1)]
+      : recientes;
+
+  const elegirDia = (nuevo: string) => setElegido(nuevo === hoy ? undefined : nuevo);
+
+  useEffect(() => {
     if (!visible) return;
     const alPulsar = (e: KeyboardEvent) => {
       if (dialogo.current?.open || e.metaKey || e.ctrlKey) return;
@@ -63,13 +71,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
 
   const cambiarTipo = (nuevo: Tipo) => {
     setTipo(nuevo);
-    setPago(leerPago(nuevo));
     setAviso('');
-  };
-
-  const cambiarPago = (nuevo: string) => {
-    setPago(nuevo);
-    localStorage.setItem(`pago-${tipo}`, nuevo);
   };
 
   /** Evita apuntes dobles y avisa si el iPhone no deja escribir. */
@@ -88,20 +90,22 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
 
   const apuntar = (categoria: string, detalle?: string) =>
     conDatos(async () => {
+      const ahora = new Date();
       await guardar({
         id: crypto.randomUUID(),
         tipo,
         centimos: aCentimos(texto),
-        fecha: new Date().toISOString(),
+        fecha: enDia(elegido ?? claveDia(ahora), ahora),
+        creado: ahora.toISOString(),
         categoria,
-        pago,
         ...(detalle && { detalle }),
       });
       setTexto('');
       setTipo('gasto');
-      setPago(leerPago('gasto'));
+      setElegido(undefined);
+      setHoy(claveDia(ahora));
       setRecienGuardado(true);
-      setAviso('✓ Guardado');
+      setAviso(elegido ? `✓ Guardado: ${diaCorto(elegido, hoy)}` : '✓ Guardado');
     });
 
   /** Recupera el importe: lo normal es deshacer por haber tocado otra categoría. */
@@ -110,7 +114,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
       if (!ultimo) return;
       await borrar(ultimo.id);
       setTipo(ultimo.tipo);
-      setPago(ultimo.pago);
+      elegirDia(claveDia(new Date(ultimo.fecha)));
       setTexto(aTexto(ultimo.centimos));
       setRecienGuardado(false);
       setAviso('');
@@ -153,10 +157,31 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         <p className="aviso" role="status">
           {aviso}
         </p>
-        <div className="pagos" role="group" aria-label="Forma de pago">
-          {PAGOS[tipo].map((p) => (
-            <button key={p} aria-pressed={pago === p} onClick={() => cambiarPago(p)}>
-              {p}
+        <div className="dias" role="group" aria-label="Fecha del apunte">
+          <label className="calendario">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 9h16M8 3v4M16 3v4M6 5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" />
+            </svg>
+            <input
+              type="date"
+              aria-label="Otra fecha"
+              value={dia}
+              max={hoy}
+              onClick={(e) => {
+                // En iOS se abre solo; en el ordenador hay que pedirlo.
+                if (!esIphone) e.currentTarget.showPicker?.();
+              }}
+              onChange={(e) => {
+                const nuevo = e.target.value;
+                if (!nuevo || nuevo > hoy) return;
+                elegirDia(nuevo);
+                setDelCalendario(nuevo);
+              }}
+            />
+          </label>
+          {dias.map((d) => (
+            <button key={d} aria-pressed={d === dia} onClick={() => elegirDia(d)}>
+              {diaCorto(d, hoy)}
             </button>
           ))}
         </div>
@@ -215,8 +240,8 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
                     {formatear(ultimo.centimos)} · {nombre(ultimo)}
                   </strong>
                   <small>
-                    {ultimo.nota || `${cuando(ultimo.fecha)} · ${ultimo.pago}`} · {total}{' '}
-                    {total === 1 ? 'apunte' : 'apuntes'}
+                    {diaCorto(claveDia(new Date(ultimo.fecha)), hoy)} ·{' '}
+                    {ultimo.nota || `${total} ${total === 1 ? 'apunte' : 'apuntes'}`}
                   </small>
                 </div>
                 <button onClick={() => pedirTexto('nota', ultimo.nota)}>Nota</button>

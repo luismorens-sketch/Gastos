@@ -12,7 +12,6 @@ export interface Filtros {
   desde: string;
   hasta: string;
   categoria: string;
-  pago: string;
   orden: Orden;
 }
 
@@ -23,7 +22,6 @@ export const SIN_FILTROS: Filtros = {
   desde: '',
   hasta: '',
   categoria: '',
-  pago: '',
   orden: 'recientes',
 };
 
@@ -56,10 +54,9 @@ export function filtrar(apuntes: Apunte[], f: Filtros, hoy = new Date()): Apunte
   const encontrados = apuntes.filter((a) => {
     if (f.tipo !== 'todos' && a.tipo !== f.tipo) return false;
     if (f.categoria && a.categoria !== f.categoria) return false;
-    if (f.pago && a.pago !== f.pago) return false;
     if (!enPeriodo(a.fecha, f, hoy)) return false;
     if (palabras.length === 0) return true;
-    const donde = llano(`${nombre(a)} ${a.nota ?? ''} ${a.pago} ${a.tipo} ${formatear(a.centimos)}`);
+    const donde = llano(`${nombre(a)} ${a.nota ?? ''} ${a.tipo} ${formatear(a.centimos)}`);
     return palabras.every((p) => donde.includes(p));
   });
 

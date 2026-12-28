@@ -1,14 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { borrar, guardar } from './almacen';
-import { claveDia } from './fechas';
+import { claveDia, enDia } from './fechas';
 import { aCentimos, aTexto } from './importe';
-import { CATEGORIAS, OTROS, PAGOS, type Apunte, type Tipo } from './modelo';
-
-const paraCampo = (iso: string) => {
-  const d = new Date(iso);
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return `${claveDia(d)}T${dos(d.getHours())}:${dos(d.getMinutes())}`;
-};
+import { CATEGORIAS, OTROS, type Apunte, type Tipo } from './modelo';
 
 /** Acepta "1.234,5", "28,50" y también "28.50". */
 export function leerImporte(texto: string): number | undefined {
@@ -31,8 +25,7 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
   const [importe, setImporte] = useState(aTexto(apunte.centimos));
   const [categoria, setCategoria] = useState(apunte.categoria);
   const [detalle, setDetalle] = useState(apunte.detalle ?? '');
-  const [pago, setPago] = useState(apunte.pago);
-  const [fecha, setFecha] = useState(paraCampo(apunte.fecha));
+  const [fecha, setFecha] = useState(claveDia(new Date(apunte.fecha)));
   const [nota, setNota] = useState(apunte.nota ?? '');
   const [confirmar, setConfirmar] = useState(false);
   const [error, setError] = useState('');
@@ -45,7 +38,6 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
   const cambiarTipo = (t: Tipo) => {
     setTipo(t);
     if (!CATEGORIAS[t].includes(categoria)) setCategoria(CATEGORIAS[t][0]);
-    if (!PAGOS[t].includes(pago)) setPago(PAGOS[t][0]);
   };
 
   const hacer = async (accion: () => Promise<void>) => {
@@ -63,12 +55,16 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
     const centimos = leerImporte(importe);
     if (!centimos) return setError('Escribe un importe válido, por ejemplo 28,50.');
     if (!fecha) return setError('Elige una fecha.');
-    // Si no se toca la fecha, se conservan también los segundos.
-    const cuando =
-      fecha === paraCampo(apunte.fecha) ? apunte.fecha : new Date(fecha).toISOString();
-    const nuevo: Apunte = { id: apunte.id, tipo, centimos, fecha: cuando, categoria, pago };
-    if (categoria === OTROS && detalle.trim()) nuevo.detalle = detalle.trim();
-    if (nota.trim()) nuevo.nota = nota.trim();
+    const nuevo: Apunte = {
+      ...apunte,
+      tipo,
+      centimos,
+      categoria,
+      fecha: enDia(fecha, new Date(apunte.fecha)),
+      creado: apunte.creado ?? apunte.fecha,
+      detalle: (categoria === OTROS && detalle.trim()) || undefined,
+      nota: nota.trim() || undefined,
+    };
     hacer(() => guardar(nuevo));
   };
 
@@ -101,16 +97,8 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
           </label>
         )}
         <label>
-          Forma de pago
-          <select value={pago} onChange={(e) => setPago(e.target.value)}>
-            {conservar(PAGOS[tipo], pago).map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Fecha y hora
-          <input type="datetime-local" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+          Fecha
+          <input type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </label>
         <label>
           Nota

@@ -5,12 +5,15 @@ export interface Apunte {
   tipo: Tipo;
   /** Importe en céntimos de euro, siempre positivo. */
   centimos: number;
-  /** Momento del apunte, en ISO 8601. */
+  /** Día del gasto o ingreso, en ISO 8601. La hora solo sirve para ordenar dentro del día. */
   fecha: string;
   categoria: string;
   /** Texto libre de la categoría Otros. */
   detalle?: string;
-  pago: string;
+  /** Cuándo se metió en la app. Falta en los apuntes de las primeras versiones. */
+  creado?: string;
+  /** Ya no se usa; se conserva en los apuntes antiguos que lo tienen. */
+  pago?: string;
   nota?: string;
 }
 
@@ -21,11 +24,15 @@ export const CATEGORIAS: Record<Tipo, string[]> = {
   ingreso: ['Nómina', 'Inversiones', 'Regalos', 'Bonus', 'Devoluciones', OTROS],
 };
 
-export const PAGOS: Record<Tipo, string[]> = {
-  gasto: ['Tarjeta', 'Efectivo', 'Bizum'],
-  ingreso: ['Banco', 'Efectivo', 'Bizum'],
-};
-
 export const nombre = (a: Apunte) => (a.detalle ? `${a.categoria}: ${a.detalle}` : a.categoria);
 
 export const conSigno = (a: Apunte) => (a.tipo === 'gasto' ? -a.centimos : a.centimos);
+
+/** El último metido en la app, que no siempre es el de fecha más reciente. */
+export const ultimoMetido = (apuntes: Apunte[]): Apunte | undefined => {
+  const momento = (a: Apunte) => a.creado ?? a.fecha;
+  return apuntes.reduce<Apunte | undefined>(
+    (u, a) => (u && momento(u) >= momento(a) ? u : a),
+    undefined,
+  );
+};

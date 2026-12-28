@@ -32,16 +32,43 @@ export function nombreDia(dia: string, hoy = new Date()): string {
   if (dia === claveDia(hoy)) return 'Hoy';
   const ayer = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() - 1);
   if (dia === claveDia(ayer)) return 'Ayer';
-  const [a, m, d] = dia.split('-').map(Number);
+  const fecha = deDia(dia);
   return mayuscula(
-    new Date(a, m - 1, d).toLocaleDateString('es-ES', {
+    fecha.toLocaleDateString('es-ES', {
       weekday: 'long',
       day: 'numeric',
       month: 'long',
-      ...(a !== hoy.getFullYear() && { year: 'numeric' }),
+      ...(fecha.getFullYear() !== hoy.getFullYear() && { year: 'numeric' }),
     }),
   );
 }
 
-export const hora = (iso: string) =>
-  new Date(iso).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+const deDia = (dia: string) => {
+  const [a, m, d] = dia.split('-').map(Number);
+  return new Date(a, m - 1, d);
+};
+
+export function sumarDias(dia: string, cuantos: number): string {
+  const d = deDia(dia);
+  d.setDate(d.getDate() + cuantos);
+  return claveDia(d);
+}
+
+/** Para los botones: "Hoy", "Ayer", "Sáb 26" o, si queda lejos, "5 nov". */
+export function diaCorto(dia: string, hoy: string): string {
+  if (dia === hoy) return 'Hoy';
+  if (dia === sumarDias(hoy, -1)) return 'Ayer';
+  const d = deDia(dia);
+  const cerca = dia < hoy && dia > sumarDias(hoy, -7);
+  const texto = cerca
+    ? `${d.toLocaleDateString('es-ES', { weekday: 'short' })} ${d.getDate()}`
+    : d.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return mayuscula(texto.replace('.', ''));
+}
+
+/** El día elegido con la hora de `ahora`, para que conserve el orden en que se apuntó. */
+export function enDia(dia: string, ahora = new Date()): string {
+  const d = deDia(dia);
+  d.setHours(ahora.getHours(), ahora.getMinutes(), ahora.getSeconds(), ahora.getMilliseconds());
+  return d.toISOString();
+}
