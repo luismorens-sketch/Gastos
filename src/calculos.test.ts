@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { acumulado, evolucion, marcas, porCategoria, totales } from './estadisticas';
 import { claveDia, diaCorto, enDia, sumarDias, sumarMeses } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros } from './filtros';
-import { ultimoMetido, type Apunte, type Tipo } from './modelo';
+import { conCategoria, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 const apunte = (
   id: string,
@@ -114,5 +114,30 @@ describe('fecha del apunte', () => {
     expect(ultimoMetido([...datos, atrasado])?.id).toBe('z');
     expect(ultimoMetido(datos)?.id).toBe('a');
     expect(ultimoMetido([])).toBeUndefined();
+  });
+});
+
+describe('cambiar la categoría', () => {
+  const base: Apunte = {
+    id: 'x',
+    tipo: 'gasto',
+    centimos: 1250,
+    fecha: '2026-12-28T10:00:00.000Z',
+    categoria: 'Otros',
+    detalle: 'Taxi',
+    nota: 'vuelta',
+  };
+
+  it('quita el texto de Otros al salir de Otros y conserva lo demás', () => {
+    expect(conCategoria(base, 'Ocio', 'nada')).toEqual({
+      ...base,
+      categoria: 'Ocio',
+      detalle: undefined,
+    });
+  });
+
+  it('en Otros usa el texto nuevo o, si no hay, el que tuviera', () => {
+    expect(conCategoria(base, 'Otros', ' Viaje ').detalle).toBe('Viaje');
+    expect(conCategoria(base, 'Otros', ' ').detalle).toBe('Taxi');
   });
 });

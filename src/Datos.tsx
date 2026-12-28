@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { borrarVarios, guardarVarios } from './almacen';
+import { CambiarCategoria } from './CambiarCategoria';
 import { Editar } from './Editar';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
@@ -20,7 +21,9 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [editando, setEditando] = useState<Apunte>();
   /** Con valor, la lista está en modo selección. */
   const [marcados, setMarcados] = useState<ReadonlySet<string>>();
-  const [borrados, setBorrados] = useState<Apunte[]>([]);
+  const [recategorizando, setRecategorizando] = useState(false);
+  /** Lo último que se hizo con varios, con los apuntes como estaban antes. */
+  const [hecho, setHecho] = useState<{ texto: string; previos: Apunte[] }>();
   const [error, setError] = useState('');
   const confirmacion = useRef<HTMLDialogElement>(null);
 
@@ -55,18 +58,28 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     confirmacion.current!.close();
     return conDatos(async () => {
       await borrarVarios(seleccion.map((a) => a.id));
-      setBorrados(seleccion);
+      const n = seleccion.length;
+      setHecho({ texto: `${cuantos(n)} ${n === 1 ? 'borrado' : 'borrados'}`, previos: seleccion });
       setMarcados(undefined);
     });
   };
 
-  const recuperar = () =>
+  const recategorizar = (cambiados: Apunte[], categoria: string) => {
+    setRecategorizando(false);
+    return conDatos(async () => {
+      await guardarVarios(cambiados);
+      setHecho({ texto: `${cuantos(cambiados.length)} en ${categoria}`, previos: seleccion });
+      setMarcados(undefined);
+    });
+  };
+
+  const deshacer = () =>
     conDatos(async () => {
-      await guardarVarios(borrados);
-      setBorrados([]);
+      await guardarVarios(hecho!.previos);
+      setHecho(undefined);
     });
 
-  const saldo = lista.reduce((s, a) => s + conSigno(a), 0);
+  const suma = (apuntes: Apunte[]) => apuntes.reduce((s, a) => s + conSigno(a), 0);
   const hayFiltros = Object.keys(SIN_FILTROS).some(
     (k) => k !== 'orden' && filtros[k as keyof Filtros] !== SIN_FILTROS[k as keyof Filtros],
   );
@@ -90,7 +103,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <button
                 onClick={() => {
                   setMarcados(marcados ? undefined : new Set());
-                  setBorrados([]);
+                  setHecho(undefined);
                 }}
               >
                 {marcados ? 'Cancelar' : 'Seleccionar'}
@@ -186,7 +199,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <div className="cuenta">
             <p role="status">
               {cuantos(lista.length)} · saldo{' '}
-              <b>{formatear(saldo)}</b>
+              <b>{formatear(suma(lista))}</b>
             </p>
             {hayFiltros && (
               <button onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
@@ -215,7 +228,12 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                 <button
                   className="fila"
                   aria-pressed={marcados ? marcados.has(a.id) : undefined}
-                  onClick={() => (marcados ? marcar(a.id) : setEditando(a))}
+                  onClick={() => {
+                    if (marcados) return marcar(a.id);
+                    // Deshacer después de editar pisaría lo editado.
+                    setHecho(undefined);
+                    setEditando(a);
+                  }}
                 >
                   {marcados && <i className="casilla">{marcados.has(a.id) && '✓'}</i>}
                   <span>
@@ -247,22 +265,46 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         )}
       </main>
 
-      {(marcados || borrados.length > 0 || error) && (
+      {(marcados || hecho || error) && (
         <div className="acciones">
-          <p role="status">
-            {error ||
-              (marcados
-                ? seleccion.length === 0
-                  ? 'Toca los apuntes'
-                  : `${seleccion.length} de ${lista.length}`
-                : `${cuantos(borrados.length)} ${borrados.length === 1 ? 'borrado' : 'borrados'}`)}
-          </p>
-          {marcados ? (
-            <>
+          <div>
+            <p role="status">
+              {error ||
+                (!marcados ? (
+                  hecho?.texto
+                ) : seleccion.length === 0 ? (
+                  'Toca los apuntes'
+                ) : (
+                  <>
+                    {seleccion.length} de {lista.length} · suma <b>{formatear(suma(seleccion))}</b>
+                  </>
+                ))}
+            </p>
+            {marcados ? (
               <button
                 onClick={() => setMarcados(todos ? new Set() : new Set(lista.map((a) => a.id)))}
               >
                 {todos ? 'Desmarcar' : 'Marcar todos'}
+              </button>
+            ) : (
+              <>
+                {hecho && <button onClick={deshacer}>Deshacer</button>}
+                <button
+                  aria-label="Cerrar aviso"
+                  onClick={() => {
+                    setHecho(undefined);
+                    setError('');
+                  }}
+                >
+                  ✕
+                </button>
+              </>
+            )}
+          </div>
+          {marcados && (
+            <div className="botones">
+              <button disabled={seleccion.length === 0} onClick={() => setRecategorizando(true)}>
+                Cambiar categoría
               </button>
               <button
                 className="peligro"
@@ -271,22 +313,17 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               >
                 Borrar
               </button>
-            </>
-          ) : (
-            <>
-              {borrados.length > 0 && <button onClick={recuperar}>Deshacer</button>}
-              <button
-                aria-label="Cerrar aviso"
-                onClick={() => {
-                  setBorrados([]);
-                  setError('');
-                }}
-              >
-                ✕
-              </button>
-            </>
+            </div>
           )}
         </div>
+      )}
+
+      {recategorizando && (
+        <CambiarCategoria
+          apuntes={seleccion}
+          cerrar={() => setRecategorizando(false)}
+          aplicar={recategorizar}
+        />
       )}
 
       <dialog ref={confirmacion} className="confirmar" aria-labelledby="pregunta">

@@ -28,6 +28,13 @@ export const nombre = (a: Apunte) => (a.detalle ? `${a.categoria}: ${a.detalle}`
 
 export const conSigno = (a: Apunte) => (a.tipo === 'gasto' ? -a.centimos : a.centimos);
 
+/** Sin texto nuevo, los que ya eran de Otros conservan el suyo. */
+export const conCategoria = (a: Apunte, categoria: string, detalle = ''): Apunte => ({
+  ...a,
+  categoria,
+  detalle: categoria === OTROS ? detalle.trim() || a.detalle : undefined,
+});
+
 /** El último metido en la app, que no siempre es el de fecha más reciente. */
 export const ultimoMetido = (apuntes: Apunte[]): Apunte | undefined => {
   const momento = (a: Apunte) => a.creado ?? a.fecha;

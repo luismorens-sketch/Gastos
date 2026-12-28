@@ -692,10 +692,13 @@ dialog .principal {
   background: var(--gasto);
 }
 
-.acciones {
+.acciones > div {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.acciones {
   padding: 8px 14px;
   border-top: 1px solid var(--linea);
   background: var(--pieza);
@@ -714,14 +717,40 @@ dialog .principal {
   font-weight: 600;
 }
 
-.peligro {
-  background: var(--gasto);
+.acciones .botones button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}
+
+.botones button:not(.peligro) {
+  border: 1.5px solid var(--suave);
+}
+
+.botones button:disabled,
+.recategorizar .principal:disabled {
+  border-color: var(--linea);
+  background: var(--linea);
+  color: var(--suave);
+}
+
+.recategorizar .opciones {
+  display: grid;
+}
+
+.opciones button {
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  text-align: left;
+}
+
+.opciones [aria-pressed='true'] {
+  background: var(--color);
   color: #fff;
 }
 
-.peligro:disabled {
-  background: var(--linea);
-  color: var(--suave);
+.peligro {
+  background: var(--gasto);
+  color: #fff;
 }
 
 .confirmar {
