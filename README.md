@@ -20,9 +20,11 @@ Cada cambio en `main` se publica en GitHub Pages. La primera vez hay que elegir
 
 - `src/App.tsx`: las pestañas. Cada una tiene su archivo: `Apuntar`, `Datos` (con `Editar`) y `Dashboard`.
 - `src/filtros.ts` y `src/estadisticas.ts`: cálculos de Datos y del Dashboard, sin interfaz.
+- `src/excel.ts` y `src/copia.ts`: el Excel que se exporta y la copia de seguridad (JSON).
 - `src/importe.ts`: teclado, céntimos y formato en euros.
 - `src/modelo.ts`: qué es un apunte, y categorías.
 - `src/almacen.ts`: guardado en el dispositivo (IndexedDB).
 
 Si cambias el formato de los apuntes, sube la versión de la base de datos en
-`src/almacen.ts` y migra lo que ya esté guardado.
+`src/almacen.ts` y migra lo que ya esté guardado. Las copias de seguridad antiguas
+también tienen que poder leerse: mira `leerCopia` en `src/copia.ts`.

@@ -508,6 +508,11 @@ dialog .principal {
   min-height: 40px;
 }
 
+.titular > div {
+  display: flex;
+  gap: 8px;
+}
+
 .titular button {
   min-height: 40px;
   padding: 0 14px;
@@ -727,10 +732,52 @@ dialog .principal {
 }
 
 .botones button:disabled,
-.recategorizar .principal:disabled {
+.editar .principal:disabled {
   border-color: var(--linea);
   background: var(--linea);
   color: var(--suave);
+}
+
+.exportar,
+.exportar section {
+  gap: 10px;
+}
+
+.exportar[open],
+.exportar section {
+  display: grid;
+}
+
+.exportar section + section {
+  padding-top: 14px;
+  border-top: 1px solid var(--linea);
+}
+
+.exportar h2 {
+  font-size: 18px;
+}
+
+.exportar p {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.exportar .archivo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  border: 1.5px solid var(--suave);
+  border-radius: 12px;
+  color: var(--tinta);
+  font-size: inherit;
+}
+
+.exportar .archivo input {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  opacity: 0;
 }
 
 .recategorizar .opciones {

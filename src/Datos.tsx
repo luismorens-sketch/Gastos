@@ -2,10 +2,11 @@ import { useMemo, useRef, useState } from 'react';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
 import { Editar } from './Editar';
+import { Exportar } from './Exportar';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
-import { CATEGORIAS, conSigno, nombre, type Apunte } from './modelo';
+import { CATEGORIAS, conSigno, cuantos, nombre, type Apunte } from './modelo';
 
 const POR_PAGINA = 100;
 
@@ -21,6 +22,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [editando, setEditando] = useState<Apunte>();
   /** Con valor, la lista está en modo selección. */
   const [marcados, setMarcados] = useState<ReadonlySet<string>>();
+  const [exportando, setExportando] = useState(false);
   const [recategorizando, setRecategorizando] = useState(false);
   /** Lo último que se hizo con varios, con los apuntes como estaban antes. */
   const [hecho, setHecho] = useState<{ texto: string; previos: Apunte[] }>();
@@ -36,7 +38,6 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   // Solo cuentan los que se ven: un filtro nunca deja marcados ocultos que se borren sin querer.
   const seleccion = marcados ? lista.filter((a) => marcados.has(a.id)) : [];
   const todos = lista.length > 0 && seleccion.length === lista.length;
-  const cuantos = (n: number) => `${n} ${n === 1 ? 'apunte' : 'apuntes'}`;
 
   const marcar = (id: string) => {
     const nuevos = new Set(marcados);
@@ -99,16 +100,19 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         <header className="barra">
           <div className="titular">
             <h1>Datos</h1>
-            {(marcados || lista.length > 0) && (
-              <button
-                onClick={() => {
-                  setMarcados(marcados ? undefined : new Set());
-                  setHecho(undefined);
-                }}
-              >
-                {marcados ? 'Cancelar' : 'Seleccionar'}
-              </button>
-            )}
+            <div>
+              {!marcados && <button onClick={() => setExportando(true)}>Exportar</button>}
+              {(marcados || lista.length > 0) && (
+                <button
+                  onClick={() => {
+                    setMarcados(marcados ? undefined : new Set());
+                    setHecho(undefined);
+                  }}
+                >
+                  {marcados ? 'Cancelar' : 'Seleccionar'}
+                </button>
+              )}
+            </div>
           </div>
           <input
             type="search"
@@ -216,6 +220,11 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               : 'Ningún apunte coincide con estos filtros.'}
           </p>
         )}
+        {apuntes.length === 0 && (
+          <button className="mas" onClick={() => setExportando(true)}>
+            Recuperar una copia de seguridad
+          </button>
+        )}
 
         <ul className="lista">
           {lista.slice(0, limite).map((a) => {
@@ -304,7 +313,10 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           {marcados && (
             <div className="botones">
               <button disabled={seleccion.length === 0} onClick={() => setRecategorizando(true)}>
-                Cambiar categoría
+                Categoría
+              </button>
+              <button disabled={seleccion.length === 0} onClick={() => setExportando(true)}>
+                Exportar
               </button>
               <button
                 className="peligro"
@@ -316,6 +328,16 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             </div>
           )}
         </div>
+      )}
+
+      {exportando && (
+        <Exportar
+          paraExcel={marcados ? seleccion : lista}
+          todos={apuntes}
+          conCopia={!marcados}
+          cerrar={() => setExportando(false)}
+          refrescar={refrescar}
+        />
       )}
 
       {recategorizando && (
