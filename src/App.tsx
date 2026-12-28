@@ -6,6 +6,8 @@ import { CATEGORIAS, OTROS, PAGOS, type Apunte, type Tipo } from './modelo';
 const TECLAS: Tecla[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', ',', '0', 'borrar'];
 
 const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+// Chrome, Firefox, Edge y la app de Google en iOS se identifican así.
+const otroNavegador = /CriOS|FxiOS|EdgiOS|GSA/.test(navigator.userAgent);
 const instalada = matchMedia('(display-mode: standalone)').matches;
 
 const leerPago = (tipo: Tipo) => {
@@ -169,10 +171,26 @@ export function App() {
       {verAyuda && (
         <aside className="ayuda">
           <p>
-            Para instalarla, toca <b>Compartir</b> en Safari y elige{' '}
-            <b>Añadir a pantalla de inicio</b>. Empieza a apuntar desde el icono: lo que apuntes
-            aquí, en Safari, no pasa a la app.
+            <b>Instálala antes de empezar.</b> Lo que apuntes en el navegador no pasa a la app.
           </p>
+          <ol>
+            {otroNavegador && (
+              <li>
+                Abre esta página en <b>Safari</b>.
+              </li>
+            )}
+            <li>
+              Mantén pulsada la dirección de la página y toca <b>Compartir</b>. También está al
+              principio del menú de la barra de direcciones.
+            </li>
+            <li>
+              Baja hasta <b>Añadir a pantalla de inicio</b>. Si no sale, añádela con{' '}
+              <b>Editar acciones</b>, al final de esa lista.
+            </li>
+            <li>
+              Deja activado <b>Abrir como app web</b> y toca <b>Añadir</b>.
+            </li>
+          </ol>
           <button onClick={() => setVerAyuda(false)}>Entendido</button>
         </aside>
       )}

@@ -255,6 +255,15 @@ button:focus-visible {
   line-height: 1.35;
 }
 
+.ayuda ol {
+  margin: 8px 0 4px;
+  padding-left: 22px;
+}
+
+.ayuda li + li {
+  margin-top: 4px;
+}
+
 .ayuda button {
   min-height: 40px;
   font-weight: 700;
