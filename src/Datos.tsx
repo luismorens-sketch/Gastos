@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { borrarVarios, guardarVarios } from './almacen';
 import { Editar } from './Editar';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
 import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
@@ -17,6 +18,11 @@ interface Props {
 export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [limite, setLimite] = useState(POR_PAGINA);
   const [editando, setEditando] = useState<Apunte>();
+  /** Con valor, la lista está en modo selección. */
+  const [marcados, setMarcados] = useState<ReadonlySet<string>>();
+  const [borrados, setBorrados] = useState<Apunte[]>([]);
+  const [error, setError] = useState('');
+  const confirmacion = useRef<HTMLDialogElement>(null);
 
   const cambiar = (cambio: Partial<Filtros>) => {
     setFiltros({ ...filtros, ...cambio });
@@ -24,6 +30,42 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   };
 
   const lista = useMemo(() => filtrar(apuntes, filtros), [apuntes, filtros]);
+  // Solo cuentan los que se ven: un filtro nunca deja marcados ocultos que se borren sin querer.
+  const seleccion = marcados ? lista.filter((a) => marcados.has(a.id)) : [];
+  const todos = lista.length > 0 && seleccion.length === lista.length;
+  const cuantos = (n: number) => `${n} ${n === 1 ? 'apunte' : 'apuntes'}`;
+
+  const marcar = (id: string) => {
+    const nuevos = new Set(marcados);
+    if (!nuevos.delete(id)) nuevos.add(id);
+    setMarcados(nuevos);
+  };
+
+  const conDatos = async (accion: () => Promise<void>) => {
+    setError('');
+    try {
+      await accion();
+      await refrescar();
+    } catch {
+      setError('No se ha podido completar. Vuelve a intentarlo.');
+    }
+  };
+
+  const borrarSeleccion = () => {
+    confirmacion.current!.close();
+    return conDatos(async () => {
+      await borrarVarios(seleccion.map((a) => a.id));
+      setBorrados(seleccion);
+      setMarcados(undefined);
+    });
+  };
+
+  const recuperar = () =>
+    conDatos(async () => {
+      await guardarVarios(borrados);
+      setBorrados([]);
+    });
+
   const saldo = lista.reduce((s, a) => s + conSigno(a), 0);
   const hayFiltros = Object.keys(SIN_FILTROS).some(
     (k) => k !== 'orden' && filtros[k as keyof Filtros] !== SIN_FILTROS[k as keyof Filtros],
@@ -39,152 +81,225 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   let diaAnterior = '';
 
   return (
-    <main className="vista">
-      <header className="barra">
-        <h1>Datos</h1>
-        <input
-          type="search"
-          placeholder="Buscar"
-          aria-label="Buscar en los apuntes"
-          enterKeyHint="search"
-          value={filtros.texto}
-          onChange={(e) => cambiar({ texto: e.target.value })}
-        />
-      </header>
-
-      <section className="filtros" aria-label="Filtros">
-        <div className="tipos claro" role="group" aria-label="Tipo">
-          {(['todos', 'gasto', 'ingreso'] as const).map((t) => (
-            <button
-              key={t}
-              aria-pressed={filtros.tipo === t}
-              onClick={() => cambiar({ tipo: t, categoria: '' })}
-            >
-              {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
-            </button>
-          ))}
-        </div>
-        <div className="selectores">
-          <select
-            aria-label="Periodo"
-            className={filtros.periodo === 'todo' ? '' : 'activo'}
-            value={filtros.periodo}
-            onChange={(e) => cambiar({ periodo: e.target.value })}
-          >
-            <option value="todo">Cualquier fecha</option>
-            <option value="este-mes">Este mes</option>
-            <option value="mes-pasado">Mes pasado</option>
-            <option value="este-ano">Este año</option>
-            <option value="fechas">Entre dos fechas</option>
-            <optgroup label="Un mes">
-              {meses.map((m) => (
-                <option key={m} value={m}>
-                  {nombreMes(m)}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-          <select
-            aria-label="Categoría"
-            className={filtros.categoria ? 'activo' : ''}
-            value={filtros.categoria}
-            onChange={(e) => cambiar({ categoria: e.target.value })}
-          >
-            <option value="">Categoría: todas</option>
-            {opciones(tipos.flatMap((t) => CATEGORIAS[t])).map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Orden"
-            value={filtros.orden}
-            onChange={(e) => cambiar({ orden: e.target.value as Orden })}
-          >
-            <option value="recientes">Más recientes</option>
-            <option value="antiguos">Más antiguos</option>
-            <option value="mayor">Mayor importe</option>
-            <option value="menor">Menor importe</option>
-          </select>
-        </div>
-        {filtros.periodo === 'fechas' && (
-          <div className="rango">
-            <label>
-              Desde
-              <input
-                type="date"
-                value={filtros.desde}
-                max={filtros.hasta || undefined}
-                onChange={(e) => cambiar({ desde: e.target.value })}
-              />
-            </label>
-            <label>
-              Hasta
-              <input
-                type="date"
-                value={filtros.hasta}
-                min={filtros.desde || undefined}
-                onChange={(e) => cambiar({ hasta: e.target.value })}
-              />
-            </label>
+    <>
+      <main className="vista">
+        <header className="barra">
+          <div className="titular">
+            <h1>Datos</h1>
+            {(marcados || lista.length > 0) && (
+              <button
+                onClick={() => {
+                  setMarcados(marcados ? undefined : new Set());
+                  setBorrados([]);
+                }}
+              >
+                {marcados ? 'Cancelar' : 'Seleccionar'}
+              </button>
+            )}
           </div>
-        )}
-        <div className="cuenta">
-          <p role="status">
-            {lista.length} {lista.length === 1 ? 'apunte' : 'apuntes'} · saldo{' '}
-            <b>{formatear(saldo)}</b>
+          <input
+            type="search"
+            placeholder="Buscar"
+            aria-label="Buscar en los apuntes"
+            enterKeyHint="search"
+            value={filtros.texto}
+            onChange={(e) => cambiar({ texto: e.target.value })}
+          />
+        </header>
+
+        <section className="filtros" aria-label="Filtros">
+          <div className="tipos claro" role="group" aria-label="Tipo">
+            {(['todos', 'gasto', 'ingreso'] as const).map((t) => (
+              <button
+                key={t}
+                aria-pressed={filtros.tipo === t}
+                onClick={() => cambiar({ tipo: t, categoria: '' })}
+              >
+                {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
+              </button>
+            ))}
+          </div>
+          <div className="selectores">
+            <select
+              aria-label="Periodo"
+              className={filtros.periodo === 'todo' ? '' : 'activo'}
+              value={filtros.periodo}
+              onChange={(e) => cambiar({ periodo: e.target.value })}
+            >
+              <option value="todo">Cualquier fecha</option>
+              <option value="este-mes">Este mes</option>
+              <option value="mes-pasado">Mes pasado</option>
+              <option value="este-ano">Este año</option>
+              <option value="fechas">Entre dos fechas</option>
+              <optgroup label="Un mes">
+                {meses.map((m) => (
+                  <option key={m} value={m}>
+                    {nombreMes(m)}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <select
+              aria-label="Categoría"
+              className={filtros.categoria ? 'activo' : ''}
+              value={filtros.categoria}
+              onChange={(e) => cambiar({ categoria: e.target.value })}
+            >
+              <option value="">Categoría: todas</option>
+              {opciones(tipos.flatMap((t) => CATEGORIAS[t])).map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Orden"
+              value={filtros.orden}
+              onChange={(e) => cambiar({ orden: e.target.value as Orden })}
+            >
+              <option value="recientes">Más recientes</option>
+              <option value="antiguos">Más antiguos</option>
+              <option value="mayor">Mayor importe</option>
+              <option value="menor">Menor importe</option>
+            </select>
+          </div>
+          {filtros.periodo === 'fechas' && (
+            <div className="rango">
+              <label>
+                Desde
+                <input
+                  type="date"
+                  value={filtros.desde}
+                  max={filtros.hasta || undefined}
+                  onChange={(e) => cambiar({ desde: e.target.value })}
+                />
+              </label>
+              <label>
+                Hasta
+                <input
+                  type="date"
+                  value={filtros.hasta}
+                  min={filtros.desde || undefined}
+                  onChange={(e) => cambiar({ hasta: e.target.value })}
+                />
+              </label>
+            </div>
+          )}
+          <div className="cuenta">
+            <p role="status">
+              {cuantos(lista.length)} · saldo{' '}
+              <b>{formatear(saldo)}</b>
+            </p>
+            {hayFiltros && (
+              <button onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
+                Quitar filtros
+              </button>
+            )}
+          </div>
+        </section>
+
+        {lista.length === 0 && (
+          <p className="vacia">
+            {apuntes.length === 0
+              ? 'Aún no hay apuntes. Los que guardes en Apuntar aparecerán aquí.'
+              : 'Ningún apunte coincide con estos filtros.'}
           </p>
-          {hayFiltros && (
-            <button onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
-              Quitar filtros
-            </button>
+        )}
+
+        <ul className="lista">
+          {lista.slice(0, limite).map((a) => {
+            const dia = claveDia(new Date(a.fecha));
+            const cabecera = porDias && dia !== diaAnterior;
+            diaAnterior = dia;
+            return (
+              <li key={a.id}>
+                {cabecera && <h2>{nombreDia(dia)}</h2>}
+                <button
+                  className="fila"
+                  aria-pressed={marcados ? marcados.has(a.id) : undefined}
+                  onClick={() => (marcados ? marcar(a.id) : setEditando(a))}
+                >
+                  {marcados && <i className="casilla">{marcados.has(a.id) && '✓'}</i>}
+                  <span>
+                    <strong>{nombre(a)}</strong>
+                    <small>{[!porDias && nombreDia(dia), a.nota].filter(Boolean).join(' · ')}</small>
+                  </span>
+                  <b className={a.tipo}>
+                    {a.tipo === 'ingreso' ? '+' : '−'}
+                    {formatear(a.centimos)}
+                  </b>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+        {lista.length > limite && (
+          <button className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
+            Ver más ({lista.length - limite})
+          </button>
+        )}
+
+        {editando && (
+          <Editar
+            key={editando.id}
+            apunte={editando}
+            cerrar={() => setEditando(undefined)}
+            refrescar={refrescar}
+          />
+        )}
+      </main>
+
+      {(marcados || borrados.length > 0 || error) && (
+        <div className="acciones">
+          <p role="status">
+            {error ||
+              (marcados
+                ? seleccion.length === 0
+                  ? 'Toca los apuntes'
+                  : `${seleccion.length} de ${lista.length}`
+                : `${cuantos(borrados.length)} ${borrados.length === 1 ? 'borrado' : 'borrados'}`)}
+          </p>
+          {marcados ? (
+            <>
+              <button
+                onClick={() => setMarcados(todos ? new Set() : new Set(lista.map((a) => a.id)))}
+              >
+                {todos ? 'Desmarcar' : 'Marcar todos'}
+              </button>
+              <button
+                className="peligro"
+                disabled={seleccion.length === 0}
+                onClick={() => confirmacion.current!.showModal()}
+              >
+                Borrar
+              </button>
+            </>
+          ) : (
+            <>
+              {borrados.length > 0 && <button onClick={recuperar}>Deshacer</button>}
+              <button
+                aria-label="Cerrar aviso"
+                onClick={() => {
+                  setBorrados([]);
+                  setError('');
+                }}
+              >
+                ✕
+              </button>
+            </>
           )}
         </div>
-      </section>
+      )}
 
-      {lista.length === 0 && (
-        <p className="vacia">
-          {apuntes.length === 0
-            ? 'Aún no hay apuntes. Los que guardes en Apuntar aparecerán aquí.'
-            : 'Ningún apunte coincide con estos filtros.'}
+      <dialog ref={confirmacion} className="confirmar" aria-labelledby="pregunta">
+        <p id="pregunta">
+          <b>¿Borrar {cuantos(seleccion.length)}?</b>
         </p>
-      )}
-
-      <ul className="lista">
-        {lista.slice(0, limite).map((a) => {
-          const dia = claveDia(new Date(a.fecha));
-          const cabecera = porDias && dia !== diaAnterior;
-          diaAnterior = dia;
-          return (
-            <li key={a.id}>
-              {cabecera && <h2>{nombreDia(dia)}</h2>}
-              <button className="fila" onClick={() => setEditando(a)}>
-                <span>
-                  <strong>{nombre(a)}</strong>
-                  <small>{[!porDias && nombreDia(dia), a.nota].filter(Boolean).join(' · ')}</small>
-                </span>
-                <b className={a.tipo}>
-                  {a.tipo === 'ingreso' ? '+' : '−'}
-                  {formatear(a.centimos)}
-                </b>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {lista.length > limite && (
-        <button className="mas" onClick={() => setLimite(limite + POR_PAGINA)}>
-          Ver más ({lista.length - limite})
-        </button>
-      )}
-
-      {editando && (
-        <Editar
-          key={editando.id}
-          apunte={editando}
-          cerrar={() => setEditando(undefined)}
-          refrescar={refrescar}
-        />
-      )}
-    </main>
+        <div>
+          <button onClick={() => confirmacion.current!.close()}>Cancelar</button>
+          <button className="peligro" onClick={borrarSeleccion}>
+            Borrar
+          </button>
+        </div>
+      </dialog>
+    </>
   );
 }

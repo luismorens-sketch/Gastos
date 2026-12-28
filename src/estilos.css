@@ -501,6 +501,22 @@ dialog .principal {
   font-size: 22px;
 }
 
+.titular {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+}
+
+.titular button {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.14);
+  font-size: 15px;
+  font-weight: 600;
+}
+
 .barra input {
   width: 100%;
   min-height: 44px;
@@ -651,6 +667,76 @@ dialog .principal {
   border-radius: 14px;
   background: var(--pieza);
   text-align: left;
+}
+
+.fila[aria-pressed='true'] {
+  outline: 2px solid var(--borde-gasto);
+  outline-offset: -2px;
+}
+
+.casilla {
+  flex: 0 0 24px;
+  height: 24px;
+  border: 2px solid var(--suave);
+  border-radius: 50%;
+  color: #fff;
+  font-size: 15px;
+  font-style: normal;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+
+[aria-pressed='true'] > .casilla {
+  border-color: var(--gasto);
+  background: var(--gasto);
+}
+
+.acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--linea);
+  background: var(--pieza);
+}
+
+.acciones p {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.acciones button {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.peligro {
+  background: var(--gasto);
+  color: #fff;
+}
+
+.peligro:disabled {
+  background: var(--linea);
+  color: var(--suave);
+}
+
+.confirmar {
+  margin: auto;
+}
+
+.confirmar p {
+  margin-bottom: 14px;
+  font-size: 18px;
+  text-align: center;
+}
+
+.confirmar div {
+  display: flex;
+  gap: 8px;
 }
 
 .fila span {
