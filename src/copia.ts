@@ -1,5 +1,6 @@
 import { propias, sonCategorias, type Categorias } from './categorias';
 import { claveDia } from './fechas';
+import { sonIconos, type Iconos } from './iconos';
 import type { Apunte } from './modelo';
 
 const VERSION = 1;
@@ -7,6 +8,7 @@ const VERSION = 1;
 export const crearCopia = (
   apuntes: Apunte[],
   categorias: Categorias,
+  iconos: Iconos,
   ahora = new Date(),
 ): File =>
   new File(
@@ -16,6 +18,7 @@ export const crearCopia = (
         version: VERSION,
         creada: ahora.toISOString(),
         categorias: propias(categorias),
+        iconos,
         apuntes,
       }),
     ],
@@ -53,6 +56,7 @@ export interface Copia {
   apuntes: Apunte[];
   /** Las primeras copias no las llevan. */
   categorias?: Categorias;
+  iconos?: Iconos;
 }
 
 /** Falla si el archivo no es una copia entera y válida: nunca se recupera a medias. */
@@ -72,6 +76,7 @@ export function leerCopia(texto: string): Copia {
     apuntes: copia.apuntes,
     // Unas categorías dañadas no impiden recuperar los apuntes.
     categorias: sonCategorias(copia.categorias) ? copia.categorias : undefined,
+    iconos: sonIconos(copia.iconos) ? copia.iconos : undefined,
   };
 }
 

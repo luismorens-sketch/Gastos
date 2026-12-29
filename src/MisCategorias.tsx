@@ -1,4 +1,5 @@
 import {
+  Fragment,
   useEffect,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import {
   renombrados,
   useCategorias,
 } from './categorias';
+import { CATALOGO, conIcono, guardarIconos, iconoDe, sugerido, useIconos } from './iconos';
 import { cuantos, OTROS, type Apunte, type Tipo } from './modelo';
 import { despedir } from './movimiento';
 
@@ -54,12 +56,25 @@ export function MisCategorias({ apuntes, cerrar, refrescar }: Props) {
   const todas = useCategorias();
   const [tipo, setTipo] = useState<Tipo>('gasto');
   const [edicion, setEdicion] = useState<Edicion>();
+  const iconos = useIconos();
   const [nombre, setNombre] = useState('');
+  /** Sin valor, el que se sugiere por el nombre mientras se escribe. */
+  const [elegido, setElegido] = useState<string>();
+  const catalogo = useRef<HTMLElement>(null);
   const [destino, setDestino] = useState(OTROS);
   const [error, setError] = useState('');
   const [arrastre, setArrastre] = useState<Arrastre>();
 
   useEffect(() => dialogo.current!.showModal(), []);
+
+  // Al abrir una categoría, su icono está a la vista en el catálogo.
+  useEffect(() => {
+    const caja = catalogo.current;
+    const suyo = caja?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (caja && suyo) caja.scrollTop = suyo.offsetTop - caja.clientHeight / 2 + suyo.offsetHeight / 2;
+  }, [edicion]);
+
+  const icono = elegido ?? sugerido(nombre);
 
   const lista = todas[tipo];
   const suyas = lista.filter((c) => c !== OTROS);
@@ -69,15 +84,20 @@ export function MisCategorias({ apuntes, cerrar, refrescar }: Props) {
   const editar = (actual?: string) => {
     setEdicion({ actual });
     setNombre(actual ?? '');
+    setElegido(actual && iconoDe(iconos, tipo, actual));
     setDestino(OTROS);
     setError('');
   };
 
   /** Primero los apuntes y luego la lista: si algo falla, no se pierde ninguna categoría. */
-  const aplicar = async (nuevas: string[], cambiados: Apunte[]) => {
+  const aplicar = async (nuevas: string[], cambiados: Apunte[], nueva?: string) => {
     try {
       if (cambiados.length) await guardarVarios(cambiados);
       guardarCategorias({ ...todas, [tipo]: nuevas });
+      guardarIconos({
+        ...iconos,
+        [tipo]: conIcono(iconos[tipo], edicion?.actual, nueva, icono),
+      });
       await refrescar();
       setEdicion(undefined);
     } catch {
@@ -98,11 +118,11 @@ export function MisCategorias({ apuntes, cerrar, refrescar }: Props) {
     const nuevo = limpiarNombre(nombre);
     const problema = problemaDe(nuevo, lista, actual);
     if (problema) return setError(problema);
-    if (!actual) return aplicar([...suyas, nuevo], []);
-    if (nuevo === actual) return setEdicion(undefined);
+    if (!actual) return aplicar([...suyas, nuevo], [], nuevo);
     return aplicar(
       suyas.map((c) => (c === actual ? nuevo : c)),
-      renombrados(apuntes, tipo, actual, nuevo),
+      nuevo === actual ? [] : renombrados(apuntes, tipo, actual, nuevo),
+      nuevo,
     );
   };
 
@@ -186,22 +206,45 @@ export function MisCategorias({ apuntes, cerrar, refrescar }: Props) {
         <form key={edicion.borrando ? 'borrar' : 'editar'} className="aparece" onSubmit={enviar}>
           {!edicion.borrando ? (
             <>
-              <label>
-                Nombre
-                <input
-                  autoFocus
-                  maxLength={LARGO}
-                  autoComplete="off"
-                  enterKeyHint="done"
-                  value={nombre}
-                  onChange={(e) => {
-                    setNombre(e.target.value);
-                    setError('');
-                  }}
-                />
-              </label>
+              <div className="con-icono">
+                <i key={icono} className="icono" aria-hidden="true">
+                  {icono}
+                </i>
+                <label>
+                  Nombre
+                  <input
+                    autoFocus
+                    maxLength={LARGO}
+                    autoComplete="off"
+                    enterKeyHint="done"
+                    value={nombre}
+                    onKeyDown={(e) => {
+                      // Esconde el teclado, que tapa el catálogo, en vez de guardar sin haberlo visto.
+                      if (e.key !== 'Enter') return;
+                      e.preventDefault();
+                      e.currentTarget.blur();
+                    }}
+                    onChange={(e) => {
+                      setNombre(e.target.value);
+                      setError('');
+                    }}
+                  />
+                </label>
+              </div>
+              <section ref={catalogo} className="catalogo" aria-label="Icono">
+                {CATALOGO.map(({ grupo, iconos }) => (
+                  <Fragment key={grupo}>
+                    <h3>{grupo}</h3>
+                    {iconos.map((i) => (
+                      <Boton key={i} aria-pressed={i === icono} onClick={() => setElegido(i)}>
+                        {i}
+                      </Boton>
+                    ))}
+                  </Fragment>
+                ))}
+              </section>
               <p>Si pones algo entre paréntesis al final, en el botón sale debajo y más pequeño.</p>
-              {afectados > 0 && <p>Cambiará también en {cuantos(afectados)}.</p>}
+              {afectados > 0 && <p>El nombre cambiará también en {cuantos(afectados)}.</p>}
             </>
           ) : afectados > 0 ? (
             <label>
@@ -258,6 +301,9 @@ export function MisCategorias({ apuntes, cerrar, refrescar }: Props) {
                 style={{ transform: desplazamiento(i) }}
               >
                 <Boton onClick={() => editar(c)}>
+                  <i className="icono" aria-hidden="true">
+                    {iconoDe(iconos, tipo, c)}
+                  </i>
                   <span>{c}</span>
                   <small>{usos(c) || ''}</small>
                 </Boton>

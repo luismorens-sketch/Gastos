@@ -10,7 +10,7 @@ export const MAXIMO = 8;
 export const LARGO = 30;
 
 /** Para comparar nombres sin mirar tildes ni mayúsculas. */
-const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+export const llano = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
 const esLista = (v: unknown): v is string[] =>
   Array.isArray(v) &&

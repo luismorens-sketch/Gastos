@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
+import { iconoDe, useIconos } from './iconos';
 import { borrar, guardar } from './almacen';
 import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
 import { despedir, sacudir } from './movimiento';
-import { nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
+import { nombre, OTROS, partes, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 // Cuatro columnas; Guardar ocupa las tres filas de debajo de Borrar.
 const TECLAS: Tecla[] = ['1', '2', '3', 'borrar', '4', '5', '6', '7', '8', '9', ',', '0'];
@@ -28,6 +29,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const [tipo, setTipo] = useState<Tipo>('gasto');
   const [texto, setTexto] = useState('');
   const lista = useCategorias()[tipo];
+  const iconos = useIconos();
   const [elegida, setCategoria] = useState<string>();
   /** Si la han renombrado o borrado mientras tanto, hay que volver a elegir. */
   const categoria = elegida && lista.includes(elegida) ? elegida : undefined;
@@ -255,8 +257,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         <>
           <section key={tipo} ref={botones} className={`categorias${lista.length > 6 ? ' tres' : ''}`} aria-label="Categorías">
             {lista.map((c) => {
-              // "Gastos Casa (Ordinarios)": lo del paréntesis va debajo.
-              const [, principal, parentesis] = /^(.+?)( \(.+\))?$/.exec(c)!;
+              const { principal, parentesis } = partes(c);
               return (
                 <Boton
                   key={c}
@@ -264,8 +265,13 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
                   aria-pressed={categoria === c}
                   onClick={() => tocarCategoria(c)}
                 >
-                  <span>{principal}</span>
-                  {parentesis && <small>{parentesis}</small>}
+                  <i className="icono" aria-hidden="true">
+                    {iconoDe(iconos, tipo, c)}
+                  </i>
+                  <span className="rotulo">
+                    <span>{principal}</span>
+                    {parentesis && <small> {parentesis}</small>}
+                  </span>
                   {c === OTROS && categoria === OTROS && (
                     <small className="aparece">{detalle || '+ Añadir texto'}</small>
                   )}

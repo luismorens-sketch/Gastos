@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
+import { iconoDe, useIconos } from './iconos';
 import { MisCategorias } from './MisCategorias';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
@@ -16,7 +17,7 @@ import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
 import { desvanecer, despedir, useRecolocar } from './movimiento';
 import { Plegable } from './Plegable';
-import { conSigno, cuantos, nombre, type Apunte } from './modelo';
+import { conSigno, cuantos, nombre, partes, type Apunte } from './modelo';
 
 const POR_PAGINA = 100;
 /** Milisegundos hasta que dejar pulsado un apunte lo selecciona. */
@@ -37,6 +38,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [exportando, setExportando] = useState(false);
   const [recategorizando, setRecategorizando] = useState(false);
   const categorias = useCategorias();
+  const iconos = useIconos();
   const [viendoCategorias, setViendoCategorias] = useState(false);
   const [importando, setImportando] = useState<{ archivo: string; hojas: Hoja[] }>();
   /** Lo último que se hizo con varios, y cómo volver atrás. */
@@ -150,7 +152,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const copiar = async () => {
     setError('');
     try {
-      if (await entregar(crearCopia(apuntes, categorias))) anotarCopia();
+      if (await entregar(crearCopia(apuntes, categorias, iconos))) anotarCopia();
       await refrescar();
     } catch {
       setError('No se ha podido guardar la copia. Vuelve a intentarlo.');
@@ -268,7 +270,9 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             >
               <option value="">Categoría: todas</option>
               {opciones(tipos.flatMap((t) => categorias[t])).map((c) => (
-                <option key={c}>{c}</option>
+                <option key={c} value={c}>
+                  {iconoDe(iconos, tipos.find((t) => categorias[t].includes(c)) ?? 'gasto', c)} {c}
+                </option>
               ))}
             </select>
             <select
@@ -335,6 +339,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             const dia = claveDia(new Date(a.fecha));
             const cabecera = porDias && dia !== diaAnterior;
             diaAnterior = dia;
+            const { principal, parentesis } = partes(a.categoria);
             return (
               <li key={a.id} data-id={a.id}>
                 {cabecera && <h2>{nombreDia(dia)}</h2>}
@@ -356,9 +361,16 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                     <circle cx="12" cy="12" r="11" />
                     <path pathLength="1" d="M7 12.5l3.5 3.5L17 9" />
                   </svg>
+                  <i className="icono" aria-hidden="true">
+                    {iconoDe(iconos, a.tipo, a.categoria)}
+                  </i>
                   <span>
-                    <strong>{nombre(a)}</strong>
-                    <small>{[!porDias && nombreDia(dia), a.nota].filter(Boolean).join(' · ')}</small>
+                    <strong>{a.detalle ? nombre(a) : principal}</strong>
+                    <small>
+                      {[!a.detalle && parentesis, !porDias && nombreDia(dia), a.nota]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </small>
                   </span>
                   <b className={a.tipo}>
                     {a.tipo === 'ingreso' ? '+' : '−'}

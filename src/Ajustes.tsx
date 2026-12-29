@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Boton } from './Boton';
 import { recuperarCategorias, useCategorias } from './categorias';
+import { recuperarIconos, useIconos } from './iconos';
 import { guardarVarios } from './almacen';
 import { anotarCopia, ultimaCopia } from './avisoCopia';
 import { crearCopia, esJson, faltan, leerCopia, type Copia } from './copia';
@@ -40,13 +41,14 @@ export function Ajustes({
 }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const categorias = useCategorias();
+  const iconos = useIconos();
   const [excel, setExcel] = useState<File>();
   const [ultima, setUltima] = useState(ultimaCopia);
   const [recuperables, setRecuperables] = useState<Copia>();
   const [aviso, setAviso] = useState('');
   const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState('');
-  const copia = useMemo(() => crearCopia(todos, categorias), [todos, categorias]);
+  const copia = useMemo(() => crearCopia(todos, categorias, iconos), [todos, categorias, iconos]);
 
   useEffect(() => dialogo.current!.showModal(), []);
 
@@ -128,6 +130,7 @@ export function Ajustes({
     try {
       await guardarVarios(recuperables.apuntes);
       recuperarCategorias(recuperables.categorias);
+      recuperarIconos(recuperables.iconos);
       // Lo recuperado ya está a salvo en esa copia.
       anotarCopia(recuperables.creada);
       setUltima(ultimaCopia());

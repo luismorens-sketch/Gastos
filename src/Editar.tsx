@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
+import { iconoDe, useIconos } from './iconos';
 import { borrar, guardar } from './almacen';
 import { claveDia, enDia } from './fechas';
 import { aCentimos, aTexto } from './importe';
@@ -26,6 +27,7 @@ interface Props {
 export function Editar({ apunte, cerrar, refrescar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const categorias = useCategorias();
+  const iconos = useIconos();
   const [tipo, setTipo] = useState<Tipo>(apunte.tipo);
   const [importe, setImporte] = useState(aTexto(apunte.centimos));
   const [categoria, setCategoria] = useState(apunte.categoria);
@@ -91,7 +93,9 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
           Categoría
           <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
             {conservar(categorias[tipo], categoria).map((c) => (
-              <option key={c}>{c}</option>
+              <option key={c} value={c}>
+                {iconoDe(iconos, tipo, c)} {c}
+              </option>
             ))}
           </select>
         </label>

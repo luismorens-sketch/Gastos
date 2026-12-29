@@ -22,15 +22,18 @@ const antiguo: Apunte = {
   pago: 'tarjeta',
 };
 
+const iconos = { gasto: { Ocio: '🎮' }, ingreso: {} };
+
 describe('copia de seguridad', () => {
   it('se lee igual que se guardó', async () => {
-    const copia = leerCopia(await crearCopia([gasto, antiguo], CATEGORIAS).text());
+    const copia = leerCopia(await crearCopia([gasto, antiguo], CATEGORIAS, iconos).text());
     expect(copia.apuntes).toEqual([gasto, antiguo]);
+    expect(copia.iconos).toEqual(iconos);
     expect(copia.categorias?.gasto).toEqual(CATEGORIAS.gasto.slice(0, -1));
   });
 
   it('lee las primeras copias, sin categorías', () => {
-    expect(leerCopia(con({}))).toMatchObject({ categorias: undefined, apuntes: [antiguo, gasto] });
+    expect(leerCopia(con({}))).toMatchObject({ categorias: undefined, iconos: undefined, apuntes: [antiguo, gasto] });
   });
 
   const con = (cambio: object) =>

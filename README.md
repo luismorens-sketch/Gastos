@@ -27,6 +27,7 @@ Cada cambio en `main` se publica en GitHub Pages. La primera vez hay que elegir
 - `src/avisoCopia.ts`: cuándo recordar la copia.
 - `src/categorias.ts` y `src/MisCategorias.tsx`: las categorías del usuario y cómo las cambia.
 - `src/importe.ts`: teclado, céntimos y formato en euros.
+- `src/iconos.ts`: el catálogo de emoticonos, cuál se sugiere por el nombre y los elegidos.
 - `src/modelo.ts`: qué es un apunte, y categorías.
 - `src/almacen.ts`: guardado en el dispositivo (IndexedDB).
 

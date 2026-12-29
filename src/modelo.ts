@@ -27,6 +27,12 @@ export const CATEGORIAS: Record<Tipo, string[]> = {
 
 export const nombre = (a: Apunte) => (a.detalle ? `${a.categoria}: ${a.detalle}` : a.categoria);
 
+/** "Gastos Casa (Ordinarios)": lo del paréntesis final va aparte, debajo y más pequeño. */
+export const partes = (categoria: string): { principal: string; parentesis?: string } => {
+  const [, principal, parentesis] = /^(.+?)(?: (\(.+\)))?$/.exec(categoria) ?? ['', categoria];
+  return { principal, parentesis };
+};
+
 export const cuantos = (n: number) => `${n} ${n === 1 ? 'apunte' : 'apuntes'}`;
 
 export const conSigno = (a: Apunte) => (a.tipo === 'gasto' ? -a.centimos : a.centimos);

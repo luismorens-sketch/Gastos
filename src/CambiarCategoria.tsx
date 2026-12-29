@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
+import { iconoDe, useIconos } from './iconos';
 import { despedir } from './movimiento';
 import { Plegable } from './Plegable';
 import { conCategoria, OTROS, type Apunte } from './modelo';
@@ -14,6 +15,7 @@ interface Props {
 export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const categorias = useCategorias();
+  const iconos = useIconos();
   const [categoria, setCategoria] = useState('');
   const [detalle, setDetalle] = useState('');
 
@@ -54,6 +56,9 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
                 aria-pressed={categoria === c}
                 onClick={() => setCategoria(c)}
               >
+                <i className="icono" aria-hidden="true">
+                  {iconoDe(iconos, tipo, c)}
+                </i>
                 {c}
               </Boton>
             ))}
