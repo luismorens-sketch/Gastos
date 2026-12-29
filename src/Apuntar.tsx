@@ -250,12 +250,24 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
       ) : (
         <>
           <section key={tipo} ref={categorias} className="categorias" aria-label="Categorías">
-            {CATEGORIAS[tipo].map((c) => (
-              <Boton key={c} aria-pressed={categoria === c} onClick={() => tocarCategoria(c)}>
-                {c}
-                {c === OTROS && categoria === OTROS && <small>✎ {detalle || 'Añadir texto'}</small>}
-              </Boton>
-            ))}
+            {CATEGORIAS[tipo].map((c) => {
+              // "Gastos Casa (Ordinarios)": lo del paréntesis va debajo.
+              const [, principal, parentesis] = /^(.+?)( \(.+\))?$/.exec(c)!;
+              return (
+                <Boton
+                  key={c}
+                  className={c === OTROS ? 'otros' : undefined}
+                  aria-pressed={categoria === c}
+                  onClick={() => tocarCategoria(c)}
+                >
+                  <span>{principal}</span>
+                  {parentesis && <small>{parentesis}</small>}
+                  {c === OTROS && categoria === OTROS && (
+                    <small className="aparece">✎ {detalle || 'Añadir texto'}</small>
+                  )}
+                </Boton>
+              );
+            })}
           </section>
 
           <section className="teclado" aria-label="Teclado">

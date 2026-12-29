@@ -330,6 +330,32 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* El texto libre va al lado, para que el nombre no se mueva de su línea. */
+.categorias .otros {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.categorias .otros small {
+  min-width: 0;
+}
+
+/* A todo lo ancho hay sitio para dejar además el nombre centrado. */
+.categorias .otros:nth-child(odd) {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+
+.categorias .otros:nth-child(odd) span {
+  grid-column: 2;
+}
+
+.categorias .otros:nth-child(odd) small {
+  text-align: left;
+}
+
 .categorias [aria-pressed='true'],
 .categorias button:active {
   background: var(--color);
