@@ -11,22 +11,25 @@
   --fondo: #f5f3ef;
   /* Superficies de lo que se puede tocar: sustituyen a los bordes. */
   --relleno: #f1eee9;
-  --tinte-gasto: #f6e6e1;
+  --tinte-gasto: #f4e6ea;
   --tinte-ingreso: #e0eee7;
   --pieza: #ffffff;
   --tinta: #221d19;
   --suave: #6b6259;
   --linea: #e4dfd7;
-  --gasto: #a93f2b;
+  --gasto: #8c2f45;
   --ingreso: #1f6f50;
-  --borde-gasto: #a93f2b;
+  --borde-gasto: #8c2f45;
   --borde-ingreso: #1f6f50;
   --barra: #2e2621;
   --marcado: #ffffff;
   /* Par validado para daltonismo; distinto del verde de los botones a propósito. */
-  --g-gasto: #a93f2b;
+  --g-gasto: #8c2f45;
   --g-ingreso: #2f9e75;
   --g-previo: #8c8278;
+  /* Una sombra pegada y otra difusa: el botón parece apoyado, sin borde. */
+  --sombra: 0 1px 2px rgb(60 35 30 / 0.14), 0 3px 8px rgb(60 35 30 / 0.1);
+  --sombra-pulsado: 0 0 1px rgb(60 35 30 / 0.2), 0 1px 2px rgb(60 35 30 / 0.08);
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Se pasa un poco y vuelve. */
   --rebote: cubic-bezier(0.34, 1.5, 0.64, 1);
@@ -38,21 +41,23 @@
   :root {
     --fondo: #171412;
     --relleno: #352e29;
-    --tinte-gasto: #45281f;
+    --tinte-gasto: #46272f;
     --tinte-ingreso: #1f3a2f;
     --pieza: #27221e;
     --tinta: #f3eee8;
     --suave: #ada297;
     --linea: #3a332d;
-    --gasto: #96361f;
+    --gasto: #7d2a3f;
     --ingreso: #1b6146;
-    --borde-gasto: #cf7a66;
+    --borde-gasto: #e294a6;
     --borde-ingreso: #5fae8d;
     --barra: #2b2420;
     --marcado: #5a4f46;
-    --g-gasto: #d9694f;
-    --g-ingreso: #3f9e80;
+    --g-gasto: #c04d69;
+    --g-ingreso: #4cb18e;
     --g-previo: #978c81;
+    --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 9px rgb(0 0 0 / 0.3);
+    --sombra-pulsado: 0 0 1px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
   }
 }
 
@@ -146,15 +151,17 @@ button:focus-visible {
 
 .pestanas {
   display: flex;
+  gap: 8px;
+  padding: 8px 14px max(8px, calc(env(safe-area-inset-bottom) - 10px));
   border-top: 0.5px solid var(--linea);
-  background: var(--pieza);
-  padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 10px));
 }
 
 .pestanas button {
   flex: 1;
   min-height: 50px;
-  padding: 5px 0 2px;
+  padding: 4px 0 3px;
+  border-radius: 15px;
+  background: var(--pieza);
   color: var(--suave);
   font-size: 11px;
   font-weight: 450;
@@ -177,6 +184,7 @@ button:focus-visible {
 }
 
 .pestanas [aria-current] {
+  background: var(--tinte-gasto);
   color: var(--borde-gasto);
 }
 
@@ -1596,6 +1604,26 @@ td:first-child {
   --hueco: 9px;
 }
 
+/* Solo lo que tiene fondo propio; los botones de texto y las cifras van planos. */
+.pestanas button,
+.categorias button,
+.teclado .guardar.listo,
+.dias button,
+.calendario,
+.tipos::before,
+.titular button,
+.vista select,
+.fila,
+.botones button:not(:disabled),
+.opciones button,
+.exportar .archivo,
+.anadir:not(:disabled),
+.secundario,
+.principal:not(:disabled),
+.peligro {
+  box-shadow: var(--sombra);
+}
+
 button,
 select,
 .calendario,
@@ -1603,6 +1631,7 @@ select,
 .barra input {
   transition:
     transform 0.3s var(--rebote),
+    box-shadow 0.25s,
     background-color 0.2s,
     border-color 0.2s,
     outline-color 0.2s,
@@ -1630,6 +1659,27 @@ select:active,
   transform: scale(0.94);
   /* Se hunde al momento; lo que se nota es la vuelta. */
   transition-duration: 0.06s;
+}
+
+/* Al hundirse, la sombra se recoge. */
+:is(
+  .pestanas button,
+  .categorias button,
+  .teclado .guardar.listo,
+  .dias button,
+  .calendario,
+  .titular button,
+  .vista select,
+  .fila,
+  .botones button,
+  .opciones button,
+  .exportar .archivo,
+  .anadir,
+  .secundario,
+  .principal,
+  .peligro
+):not(:disabled):active {
+  box-shadow: var(--sombra-pulsado);
 }
 
 /* Se va hundiendo mientras se mantiene pulsado, hasta que queda seleccionado. */
