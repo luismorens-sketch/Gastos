@@ -67,7 +67,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [editando, setEditando] = useState<Apunte>();
   /** Con valor, la lista está en modo selección. */
   const [marcados, setMarcados] = useState<ReadonlySet<string>>();
-  const [exportando, setExportando] = useState(false);
+  const [exportando, setExportando] = useState<'todo' | 'seleccion'>();
   const [recategorizando, setRecategorizando] = useState(false);
   const categorias = useCategorias();
   const iconos = useIconos();
@@ -245,13 +245,13 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                   </Boton>
                 </>
               )}
-              {!marcados && (
-                <Boton className="redondo" aria-label="Ajustes" onClick={() => setExportando(true)}>
-                  {icono(ENGRANAJE)}
-                </Boton>
-              )}
-              {(marcados || lista.length > 0) && (
+              <Boton className="redondo" aria-label="Ajustes" onClick={() => setExportando('todo')}>
+                {icono(ENGRANAJE)}
+              </Boton>
+              {apuntes.length > 0 && (
                 <Boton
+                  className="elegir"
+                  disabled={!marcados && lista.length === 0}
                   onClick={() => {
                     setMarcados(marcados ? undefined : new Set());
                     setHecho(undefined);
@@ -401,7 +401,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           </p>
         )}
         {apuntes.length === 0 && (
-          <Boton className="mas" onClick={() => setExportando(true)}>
+          <Boton className="mas" onClick={() => setExportando('todo')}>
             Importar datos
           </Boton>
         )}
@@ -509,7 +509,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               <Boton disabled={seleccion.length === 0} onClick={() => setRecategorizando(true)}>
                 Categoría
               </Boton>
-              <Boton disabled={seleccion.length === 0} onClick={() => setExportando(true)}>
+              <Boton disabled={seleccion.length === 0} onClick={() => setExportando('seleccion')}>
                 Exportar
               </Boton>
               <Boton
@@ -526,10 +526,10 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
 
       {exportando && (
         <Ajustes
-          paraExcel={marcados ? seleccion : lista}
+          paraExcel={exportando === 'seleccion' ? seleccion : lista}
           todos={apuntes}
-          conCopia={!marcados}
-          cerrar={() => setExportando(false)}
+          conCopia={exportando === 'todo'}
+          cerrar={() => setExportando(undefined)}
           verCategorias={() => {
             // Deshacer algo anterior traería de vuelta los nombres antiguos.
             setHecho(undefined);

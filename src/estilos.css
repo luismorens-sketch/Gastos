@@ -744,6 +744,16 @@ dialog .principal {
   padding: 0;
 }
 
+/* Mide lo mismo con Seleccionar que con Cancelar: así los de al lado no se mueven. */
+.titular .elegir {
+  width: 112px;
+  padding: 0;
+}
+
+.titular .elegir:disabled {
+  opacity: 0.45;
+}
+
 .redondo svg {
   width: 22px;
   fill: none;
