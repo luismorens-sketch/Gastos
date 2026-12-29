@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
+import { flushSync } from 'react-dom';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
 import { iconoDe, useIconos } from './iconos';
@@ -13,7 +14,7 @@ import { entregar } from './entregar';
 import { Importar } from './Importar';
 import type { Hoja } from './hojas';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
-import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
+import { filtrar, ORDENES, PERIODOS, resumen, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
 import { desvanecer, despedir, useRecolocar } from './movimiento';
 import { Plegable } from './Plegable';
@@ -22,6 +23,37 @@ import { conSigno, cuantos, nombre, partes, type Apunte } from './modelo';
 const POR_PAGINA = 100;
 /** Milisegundos hasta que dejar pulsado un apunte lo selecciona. */
 const PULSACION_LARGA = 400;
+
+const LUPA = 'M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.2 15.2L20 20';
+const EMBUDO = 'M4 5h16l-6.2 7.4V19l-3.6-2v-4.6z';
+const ENGRANAJE =
+  'M10.3 5.1L10.6 2.5L13.4 2.5L13.7 5.1L15.7 5.9L17.7 4.3L19.7 6.3L18.1 8.3L18.9 10.3L21.5 10.6L21.5 13.4L18.9 13.7L18.1 15.7L19.7 17.7L17.7 19.7L15.7 18.1L13.7 18.9L13.4 21.5L10.6 21.5L10.3 18.9L8.3 18.1L6.3 19.7L4.3 17.7L5.9 15.7L5.1 13.7L2.5 13.4L2.5 10.6L5.1 10.3L5.9 8.3L4.3 6.3L6.3 4.3L8.3 5.9zM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z';
+
+const icono = (trazo: string) => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d={trazo} />
+  </svg>
+);
+
+/** Al levantar el dedo llega un toque, y debajo puede haber ya otro botón: se descarta. */
+function descartarToque() {
+  const descartar = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const levantado = new AbortController();
+  document.addEventListener('click', descartar, { capture: true });
+  for (const fin of ['pointerup', 'pointercancel']) {
+    window.addEventListener(
+      fin,
+      () => {
+        levantado.abort();
+        setTimeout(() => document.removeEventListener('click', descartar, { capture: true }), 80);
+      },
+      { capture: true, signal: levantado.signal },
+    );
+  }
+}
 
 interface Props {
   apuntes: Apunte[];
@@ -44,13 +76,24 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   /** Lo último que se hizo con varios, y cómo volver atrás. */
   const [hecho, setHecho] = useState<{ texto: string; deshacer: () => Promise<void> }>();
   const [error, setError] = useState('');
+  const [buscando, setBuscando] = useState(filtros.texto !== '');
+  const [filtrando, setFiltrando] = useState(false);
+  const busqueda = useRef<HTMLInputElement>(null);
   const confirmacion = useRef<HTMLDialogElement>(null);
   const filas = useRef<HTMLUListElement>(null);
-  const pulsacion = useRef({ espera: 0, x: 0, y: 0, larga: false });
+  const pulsacion = useRef({ espera: 0, x: 0, y: 0 });
 
   const cambiar = (cambio: Partial<Filtros>) => {
     setFiltros({ ...filtros, ...cambio });
     setLimite(POR_PAGINA);
+  };
+
+  const alternarBusqueda = () => {
+    // Pintarla y enfocarla en el mismo toque: si no, iOS no saca el teclado.
+    flushSync(() => setBuscando(!buscando));
+    if (!buscando) busqueda.current?.focus({ preventScroll: true });
+    // Escondida no puede seguir filtrando sin que se vea.
+    else if (filtros.texto) cambiar({ texto: '' });
   };
 
   const lista = useMemo(() => filtrar(apuntes, filtros), [apuntes, filtros]);
@@ -72,9 +115,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     pulsacion.current = {
       x: e.clientX,
       y: e.clientY,
-      larga: false,
       espera: window.setTimeout(() => {
-        pulsacion.current.larga = true;
+        descartarToque();
         setHecho(undefined);
         setMarcados(new Set([id]));
         // La barra que aparece abajo podría taparlo.
@@ -89,11 +131,6 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   };
 
   const tocar = (a: Apunte) => {
-    // El toque que llega al levantar el dedo tras una pulsación larga no cuenta.
-    if (pulsacion.current.larga) {
-      pulsacion.current.larga = false;
-      return;
-    }
     if (marcados) return marcar(a.id);
     // Deshacer después de editar pisaría lo editado.
     setHecho(undefined);
@@ -166,6 +203,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
     });
 
   const suma = (apuntes: Apunte[]) => apuntes.reduce((s, a) => s + conSigno(a), 0);
+  const puesto = resumen(filtros);
   const hayFiltros = Object.keys(SIN_FILTROS).some(
     (k) => k !== 'orden' && filtros[k as keyof Filtros] !== SIN_FILTROS[k as keyof Filtros],
   );
@@ -186,7 +224,32 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <div className="titular">
             <h1>Datos</h1>
             <div>
-              {!marcados && <Boton onClick={() => setExportando(true)}>Ajustes</Boton>}
+              {apuntes.length > 0 && (
+                <>
+                  <Boton
+                    className="redondo"
+                    aria-label="Buscar"
+                    aria-expanded={buscando}
+                    onClick={alternarBusqueda}
+                  >
+                    {icono(LUPA)}
+                  </Boton>
+                  <Boton
+                    className="redondo"
+                    aria-label={puesto ? `Filtros: ${puesto}` : 'Filtros'}
+                    aria-expanded={filtrando}
+                    onClick={() => setFiltrando(!filtrando)}
+                  >
+                    {icono(EMBUDO)}
+                    {puesto && <i />}
+                  </Boton>
+                </>
+              )}
+              {!marcados && (
+                <Boton className="redondo" aria-label="Ajustes" onClick={() => setExportando(true)}>
+                  {icono(ENGRANAJE)}
+                </Boton>
+              )}
               {(marcados || lista.length > 0) && (
                 <Boton
                   onClick={() => {
@@ -199,14 +262,17 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               )}
             </div>
           </div>
-          <input
-            type="search"
-            placeholder="Buscar"
-            aria-label="Buscar en los apuntes"
-            enterKeyHint="search"
-            value={filtros.texto}
-            onChange={(e) => cambiar({ texto: e.target.value })}
-          />
+          <Plegable abierto={buscando}>
+            <input
+              ref={busqueda}
+              type="search"
+              placeholder="Buscar"
+              aria-label="Buscar en los apuntes"
+              enterKeyHint="search"
+              value={filtros.texto}
+              onChange={(e) => cambiar({ texto: e.target.value })}
+            />
+          </Plegable>
         </header>
 
         <Plegable abierto={Boolean(avisoCopia) && !marcados}>
@@ -231,87 +297,93 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         </Plegable>
 
         <section className="filtros" aria-label="Filtros">
-          <div className="tipos claro" role="group" aria-label="Tipo">
-            {(['todos', 'gasto', 'ingreso'] as const).map((t) => (
-              <Boton
-                key={t}
-                aria-pressed={filtros.tipo === t}
-                onClick={() => cambiar({ tipo: t, categoria: '' })}
-              >
-                {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
-              </Boton>
-            ))}
-          </div>
-          <div className="selectores">
-            <select
-              aria-label="Periodo"
-              className={filtros.periodo === 'todo' ? '' : 'activo'}
-              value={filtros.periodo}
-              onChange={(e) => cambiar({ periodo: e.target.value })}
-            >
-              <option value="todo">Cualquier fecha</option>
-              <option value="este-mes">Este mes</option>
-              <option value="mes-pasado">Mes pasado</option>
-              <option value="este-ano">Este año</option>
-              <option value="fechas">Entre dos fechas</option>
-              <optgroup label="Un mes">
-                {meses.map((m) => (
-                  <option key={m} value={m}>
-                    {nombreMes(m)}
-                  </option>
+          <Plegable abierto={filtrando}>
+            <div className="panel">
+              <div className="tipos claro" role="group" aria-label="Tipo">
+                {(['todos', 'gasto', 'ingreso'] as const).map((t) => (
+                  <Boton
+                    key={t}
+                    aria-pressed={filtros.tipo === t}
+                    onClick={() => cambiar({ tipo: t, categoria: '' })}
+                  >
+                    {{ todos: 'Todos', gasto: 'Gastos', ingreso: 'Ingresos' }[t]}
+                  </Boton>
                 ))}
-              </optgroup>
-            </select>
-            <select
-              aria-label="Categoría"
-              className={filtros.categoria ? 'activo' : ''}
-              value={filtros.categoria}
-              onChange={(e) => cambiar({ categoria: e.target.value })}
-            >
-              <option value="">Categoría: todas</option>
-              {opciones(tipos.flatMap((t) => categorias[t])).map((c) => (
-                <option key={c} value={c}>
-                  {iconoDe(iconos, tipos.find((t) => categorias[t].includes(c)) ?? 'gasto', c)} {c}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Orden"
-              value={filtros.orden}
-              onChange={(e) => cambiar({ orden: e.target.value as Orden })}
-            >
-              <option value="recientes">Más recientes</option>
-              <option value="antiguos">Más antiguos</option>
-              <option value="mayor">Mayor importe</option>
-              <option value="menor">Menor importe</option>
-            </select>
-          </div>
-          <Plegable abierto={filtros.periodo === 'fechas'}>
-            <div className="rango">
-              <label>
-                Desde
-                <input
-                  type="date"
-                  value={filtros.desde}
-                  max={filtros.hasta || undefined}
-                  onChange={(e) => cambiar({ desde: e.target.value })}
-                />
-              </label>
-              <label>
-                Hasta
-                <input
-                  type="date"
-                  value={filtros.hasta}
-                  min={filtros.desde || undefined}
-                  onChange={(e) => cambiar({ hasta: e.target.value })}
-                />
-              </label>
+              </div>
+              <div className="selectores">
+                <select
+                  aria-label="Periodo"
+                  className={filtros.periodo === 'todo' ? '' : 'activo'}
+                  value={filtros.periodo}
+                  onChange={(e) => cambiar({ periodo: e.target.value })}
+                >
+                  {Object.entries(PERIODOS).map(([valor, texto]) => (
+                    <option key={valor} value={valor}>
+                      {texto}
+                    </option>
+                  ))}
+                  <optgroup label="Un mes">
+                    {meses.map((m) => (
+                      <option key={m} value={m}>
+                        {nombreMes(m)}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+                <select
+                  aria-label="Categoría"
+                  className={filtros.categoria ? 'activo' : ''}
+                  value={filtros.categoria}
+                  onChange={(e) => cambiar({ categoria: e.target.value })}
+                >
+                  <option value="">Categoría: todas</option>
+                  {opciones(tipos.flatMap((t) => categorias[t])).map((c) => (
+                    <option key={c} value={c}>
+                      {iconoDe(iconos, tipos.find((t) => categorias[t].includes(c)) ?? 'gasto', c)} {c}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  aria-label="Orden"
+                  value={filtros.orden}
+                  onChange={(e) => cambiar({ orden: e.target.value as Orden })}
+                >
+                  {Object.entries(ORDENES).map(([valor, texto]) => (
+                    <option key={valor} value={valor}>
+                      {texto}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <Plegable abierto={filtros.periodo === 'fechas'}>
+                <div className="rango">
+                  <label>
+                    Desde
+                    <input
+                      type="date"
+                      value={filtros.desde}
+                      max={filtros.hasta || undefined}
+                      onChange={(e) => cambiar({ desde: e.target.value })}
+                    />
+                  </label>
+                  <label>
+                    Hasta
+                    <input
+                      type="date"
+                      value={filtros.hasta}
+                      min={filtros.desde || undefined}
+                      onChange={(e) => cambiar({ hasta: e.target.value })}
+                    />
+                  </label>
+                </div>
+              </Plegable>
             </div>
           </Plegable>
           <div className="cuenta">
             <p role="status">
               {cuantos(lista.length)} · saldo{' '}
               <b>{formatear(suma(lista))}</b>
+              {!filtrando && puesto && <small className="aparece">{puesto}</small>}
             </p>
             {hayFiltros && (
               <Boton className="aparece" onClick={() => cambiar({ ...SIN_FILTROS, orden: filtros.orden })}>
@@ -347,7 +419,6 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
                   className="fila"
                   aria-pressed={marcados ? marcados.has(a.id) : undefined}
                   onPointerDown={(e) => {
-                    pulsacion.current.larga = false;
                     if (!marcados && e.isPrimary && e.button === 0) empezarPulsacion(e, a.id);
                   }}
                   onPointerMove={moverPulsacion}

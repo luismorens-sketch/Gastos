@@ -737,6 +737,43 @@ dialog .principal {
   font-weight: 450;
 }
 
+.titular .redondo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  padding: 0;
+}
+
+.redondo svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.redondo[aria-expanded='true'] {
+  background: #fff;
+  color: var(--barra);
+}
+
+/* Hay algún filtro puesto. */
+.redondo i {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef8a80;
+  animation: elegir 0.3s var(--rebote);
+}
+
+.barra .plegable {
+  --hueco: 10px;
+}
+
 .barra input {
   width: 100%;
   min-height: 44px;
@@ -770,8 +807,15 @@ dialog .principal {
 .filtros {
   display: flex;
   flex-direction: column;
+  padding: 8px 0 4px;
+}
+
+/* El aire de alrededor es para que el pliegue no corte las sombras. */
+.panel {
+  display: flex;
+  flex-direction: column;
   gap: 8px;
-  padding: 12px 14px 4px;
+  padding: 4px 14px 10px;
 }
 
 .selectores select:last-child:nth-child(odd) {
@@ -846,7 +890,14 @@ dialog .principal {
   align-items: center;
   justify-content: space-between;
   min-height: 40px;
+  padding: 0 14px;
   font-size: 15px;
+}
+
+.cuenta small {
+  display: block;
+  color: var(--suave);
+  font-size: 13px;
 }
 
 .cuenta button,
@@ -1777,7 +1828,7 @@ td:first-child {
 }
 
 /* La separación que añade su contenedor, para que cerrado no deje un hueco. */
-.filtros .plegable {
+.panel .plegable {
   --hueco: 8px;
 }
 
@@ -1801,7 +1852,7 @@ td:first-child {
 .anadir:not(:disabled),
 .secundario,
 .principal:not(:disabled),
-.peligro {
+.peligro:not(:disabled) {
   box-shadow: var(--sombra);
 }
 

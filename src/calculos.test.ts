@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acumulado, evolucion, marcas, porCategoria, totales } from './estadisticas';
 import { claveDia, diaCorto, enDia, sumarDias, sumarMeses } from './fechas';
-import { filtrar, SIN_FILTROS, type Filtros } from './filtros';
+import { filtrar, resumen, SIN_FILTROS, type Filtros } from './filtros';
 import { conCategoria, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 const apunte = (
@@ -139,5 +139,19 @@ describe('cambiar la categoría', () => {
   it('en Otros usa el texto nuevo o, si no hay, el que tuviera', () => {
     expect(conCategoria(base, 'Otros', ' Viaje ').detalle).toBe('Viaje');
     expect(conCategoria(base, 'Otros', ' ').detalle).toBe('Taxi');
+  });
+});
+
+describe('resumen de los filtros', () => {
+  it('vacío si no hay nada puesto, aunque se esté buscando', () => {
+    expect(resumen(SIN_FILTROS)).toBe('');
+    expect(resumen({ ...SIN_FILTROS, texto: 'cena' })).toBe('');
+  });
+
+  it('cuenta lo que está puesto', () => {
+    const f = { ...SIN_FILTROS, categoria: 'Ocio', orden: 'mayor' as const };
+    expect(resumen({ ...f, periodo: 'este-mes' })).toBe('Ocio · Este mes · Mayor importe');
+    expect(resumen({ ...f, periodo: '2026-11' })).toMatch(/^Ocio · noviembre de 2026/i);
+    expect(resumen({ ...f, periodo: 'fechas', desde: '2026-12-01' }, '2026-12-29')).toMatch(/^Ocio · desde /);
   });
 });

@@ -1,4 +1,4 @@
-import { claveDia, claveMes, sumarMeses } from './fechas';
+import { claveDia, claveMes, diaCorto, nombreMes, sumarMeses } from './fechas';
 import { formatear } from './importe';
 import { nombre, type Apunte, type Tipo } from './modelo';
 
@@ -24,6 +24,36 @@ export const SIN_FILTROS: Filtros = {
   categoria: '',
   orden: 'recientes',
 };
+
+export const PERIODOS: Record<string, string> = {
+  todo: 'Cualquier fecha',
+  'este-mes': 'Este mes',
+  'mes-pasado': 'Mes pasado',
+  'este-ano': 'Este año',
+  fechas: 'Entre dos fechas',
+};
+
+export const ORDENES: Record<Orden, string> = {
+  recientes: 'Más recientes',
+  antiguos: 'Más antiguos',
+  mayor: 'Mayor importe',
+  menor: 'Menor importe',
+};
+
+/** Lo que está puesto, para que se vea aunque los filtros estén escondidos. */
+export function resumen(f: Filtros, hoy = claveDia(new Date())): string {
+  const rango = [f.desde && `desde ${diaCorto(f.desde, hoy)}`, f.hasta && `hasta ${diaCorto(f.hasta, hoy)}`];
+  return [
+    f.tipo !== 'todos' && { gasto: 'Gastos', ingreso: 'Ingresos' }[f.tipo],
+    f.categoria,
+    f.periodo === 'fechas'
+      ? rango.filter(Boolean).join(' ')
+      : f.periodo !== 'todo' && (PERIODOS[f.periodo] ?? nombreMes(f.periodo)),
+    f.orden !== 'recientes' && ORDENES[f.orden],
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /** Para que "nomina" encuentre "Nómina". */
 const llano = (t: string) =>
