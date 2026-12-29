@@ -1,11 +1,24 @@
+import { propias, sonCategorias, type Categorias } from './categorias';
 import { claveDia } from './fechas';
 import type { Apunte } from './modelo';
 
 const VERSION = 1;
 
-export const crearCopia = (apuntes: Apunte[], ahora = new Date()): File =>
+export const crearCopia = (
+  apuntes: Apunte[],
+  categorias: Categorias,
+  ahora = new Date(),
+): File =>
   new File(
-    [JSON.stringify({ app: 'gastos', version: VERSION, creada: ahora.toISOString(), apuntes })],
+    [
+      JSON.stringify({
+        app: 'gastos',
+        version: VERSION,
+        creada: ahora.toISOString(),
+        categorias: propias(categorias),
+        apuntes,
+      }),
+    ],
     `gastos-copia-${claveDia(ahora)}.json`,
     { type: 'application/json' },
   );
@@ -35,8 +48,15 @@ function esApunte(v: unknown): v is Apunte {
 /** Las copias son lo único que se importa en JSON. */
 export const esJson = (principio: string) => /^\s*[{[]/.test(principio);
 
+export interface Copia {
+  creada: string;
+  apuntes: Apunte[];
+  /** Las primeras copias no las llevan. */
+  categorias?: Categorias;
+}
+
 /** Falla si el archivo no es una copia entera y válida: nunca se recupera a medias. */
-export function leerCopia(texto: string): { creada: string; apuntes: Apunte[] } {
+export function leerCopia(texto: string): Copia {
   const copia = JSON.parse(texto);
   if (
     copia?.app !== 'gastos' ||
@@ -47,7 +67,12 @@ export function leerCopia(texto: string): { creada: string; apuntes: Apunte[] } 
   ) {
     throw new Error('No es una copia de seguridad válida');
   }
-  return { creada: copia.creada, apuntes: copia.apuntes };
+  return {
+    creada: copia.creada,
+    apuntes: copia.apuntes,
+    // Unas categorías dañadas no impiden recuperar los apuntes.
+    categorias: sonCategorias(copia.categorias) ? copia.categorias : undefined,
+  };
 }
 
 /** Los de la copia que no están ya. Los que están se dejan como están, aunque hayan cambiado. */

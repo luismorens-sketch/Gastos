@@ -19,6 +19,7 @@ export interface Apunte {
 
 export const OTROS = 'Otros';
 
+/** Las de partida. Las que valen son las de categorias.ts, que se pueden cambiar. */
 export const CATEGORIAS: Record<Tipo, string[]> = {
   gasto: ['Gastos Casa (Ordinarios)', 'Gastos Casa (Extraordinarios)', 'Inversiones', 'Ocio', OTROS],
   ingreso: ['Nómina', 'Inversiones', 'Regalos', 'Bonus', 'Devoluciones', OTROS],

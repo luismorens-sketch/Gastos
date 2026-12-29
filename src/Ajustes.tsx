@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Boton } from './Boton';
+import { recuperarCategorias, useCategorias } from './categorias';
 import { guardarVarios } from './almacen';
 import { anotarCopia, ultimaCopia } from './avisoCopia';
-import { crearCopia, esJson, faltan, leerCopia } from './copia';
+import { crearCopia, esJson, faltan, leerCopia, type Copia } from './copia';
 import { entregar } from './entregar';
 import { crearExcel } from './excel';
 import { claveDia, nombreDia } from './fechas';
@@ -24,18 +25,28 @@ interface Props {
   conCopia: boolean;
   cerrar: () => void;
   importar: (archivo: string, hojas: Hoja[]) => void;
+  verCategorias: () => void;
   refrescar: () => Promise<void>;
 }
 
-export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refrescar }: Props) {
+export function Ajustes({
+  paraExcel,
+  todos,
+  conCopia,
+  cerrar,
+  importar,
+  verCategorias,
+  refrescar,
+}: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const categorias = useCategorias();
   const [excel, setExcel] = useState<File>();
   const [ultima, setUltima] = useState(ultimaCopia);
-  const [recuperables, setRecuperables] = useState<{ creada: string; apuntes: Apunte[] }>();
+  const [recuperables, setRecuperables] = useState<Copia>();
   const [aviso, setAviso] = useState('');
   const [leyendo, setLeyendo] = useState(false);
   const [error, setError] = useState('');
-  const copia = useMemo(() => crearCopia(todos), [todos]);
+  const copia = useMemo(() => crearCopia(todos, categorias), [todos, categorias]);
 
   useEffect(() => dialogo.current!.showModal(), []);
 
@@ -66,10 +77,11 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
   };
 
   const abrirCopia = (texto: string) => {
-    const { creada, apuntes } = leerCopia(texto);
+    const leida = leerCopia(texto);
+    const { creada, apuntes } = leida;
     const nuevos = faltan(apuntes, todos);
     const dia = nombreDia(claveDia(new Date(creada))).toLowerCase();
-    setRecuperables(nuevos.length ? { creada, apuntes: nuevos } : undefined);
+    setRecuperables(nuevos.length ? { ...leida, apuntes: nuevos } : undefined);
     setAviso(
       `Es una copia de ${dia}, con ${cuantos(apuntes.length)}. ` +
         (nuevos.length ? `Aquí ${nuevos.length === 1 ? 'falta' : 'faltan'} ${nuevos.length}.` : 'Ya los tienes todos.'),
@@ -115,6 +127,7 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
     setError('');
     try {
       await guardarVarios(recuperables.apuntes);
+      recuperarCategorias(recuperables.categorias);
       // Lo recuperado ya está a salvo en esa copia.
       anotarCopia(recuperables.creada);
       setUltima(ultimaCopia());
@@ -133,6 +146,20 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
       onClose={cerrar}
       aria-labelledby="titulo-exportar"
     >
+      {conCopia && (
+        <section>
+          <h2>Categorías</h2>
+          <Boton
+            className="secundario"
+            onClick={async () => {
+              if (await despedir(dialogo.current!)) verCategorias();
+            }}
+          >
+            Cambiar las categorías
+          </Boton>
+        </section>
+      )}
+
       <section>
         <h2 id="titulo-exportar">Excel</h2>
         <p>

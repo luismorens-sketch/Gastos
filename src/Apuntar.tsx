@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Boton } from './Boton';
+import { useCategorias } from './categorias';
 import { borrar, guardar } from './almacen';
 import { claveDia, diaCorto, enDia, sumarDias } from './fechas';
 import { aCentimos, aTexto, formatear, mostrarTecleado, pulsar, type Tecla } from './importe';
 import { despedir, sacudir } from './movimiento';
-import { CATEGORIAS, nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
+import { nombre, OTROS, ultimoMetido, type Apunte, type Tipo } from './modelo';
 
 // Cuatro columnas; Guardar ocupa las tres filas de debajo de Borrar.
 const TECLAS: Tecla[] = ['1', '2', '3', 'borrar', '4', '5', '6', '7', '8', '9', ',', '0'];
@@ -26,7 +27,10 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const total = apuntes.length;
   const [tipo, setTipo] = useState<Tipo>('gasto');
   const [texto, setTexto] = useState('');
-  const [categoria, setCategoria] = useState<string>();
+  const lista = useCategorias()[tipo];
+  const [elegida, setCategoria] = useState<string>();
+  /** Si la han renombrado o borrado mientras tanto, hay que volver a elegir. */
+  const categoria = elegida && lista.includes(elegida) ? elegida : undefined;
   /** Texto libre de Otros. */
   const [detalle, setDetalle] = useState('');
   const [hoy, setHoy] = useState(() => claveDia(new Date()));
@@ -41,7 +45,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const entrada = useRef<HTMLInputElement>(null);
   const cifra = useRef<HTMLOutputElement>(null);
-  const categorias = useRef<HTMLElement>(null);
+  const botones = useRef<HTMLElement>(null);
   const ocupado = useRef(false);
 
   const teclear = useCallback((tecla: Tecla) => {
@@ -107,7 +111,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
       return setAviso('Escribe el importe');
     }
     if (!categoria) {
-      sacudir(categorias.current);
+      sacudir(botones.current);
       return setAviso('Elige una categoría');
     }
     return conDatos(async () => {
@@ -249,8 +253,8 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
         </aside>
       ) : (
         <>
-          <section key={tipo} ref={categorias} className="categorias" aria-label="Categorías">
-            {CATEGORIAS[tipo].map((c) => {
+          <section key={tipo} ref={botones} className={`categorias${lista.length > 6 ? ' tres' : ''}`} aria-label="Categorías">
+            {lista.map((c) => {
               // "Gastos Casa (Ordinarios)": lo del paréntesis va debajo.
               const [, principal, parentesis] = /^(.+?)( \(.+\))?$/.exec(c)!;
               return (

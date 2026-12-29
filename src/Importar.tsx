@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
+import { useCategorias } from './categorias';
 import { guardarVarios } from './almacen';
 import { nombreDia } from './fechas';
 import { formatear } from './importe';
@@ -14,7 +15,7 @@ import {
   type Signo,
 } from './importar';
 import type { Hoja } from './hojas';
-import { CATEGORIAS, cuantos, OTROS, type Apunte } from './modelo';
+import { cuantos, OTROS, type Apunte } from './modelo';
 import { despedir } from './movimiento';
 import { Plegable } from './Plegable';
 
@@ -44,6 +45,7 @@ const masLarga = (hojas: Hoja[]) =>
 
 export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importados }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const categorias = useCategorias();
   const [indice, setIndice] = useState(() => masLarga(hojas));
   const filas = hojas[indice].filas;
   const [mapeo, setMapeo] = useState<Mapeo>(() => detectar(filas));
@@ -66,14 +68,14 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
   const porAsignar = useMemo(() => {
     const grupos = new Map<string, Movimiento[]>();
     for (const m of movimientos) {
-      if (categoriaIgual(m.tipo, m.categoria)) continue;
+      if (categoriaIgual(categorias[m.tipo], m.categoria)) continue;
       grupos.set(grupo(m), [...(grupos.get(grupo(m)) ?? []), m]);
     }
     return [...grupos].sort((a, b) => b[1].length - a[1].length);
-  }, [movimientos]);
+  }, [movimientos, categorias]);
 
   const destino = (m: Movimiento) =>
-    categoriaIgual(m.tipo, m.categoria) ?? destinos[grupo(m)] ?? OTROS;
+    categoriaIgual(categorias[m.tipo], m.categoria) ?? destinos[grupo(m)] ?? OTROS;
 
   const cambiarMapeo = (cambio: Partial<Mapeo>) => {
     setMapeo({ ...mapeo, ...cambio });
@@ -223,7 +225,7 @@ export function Importar({ archivo, hojas, apuntes, cerrar, refrescar, importado
                     value={destinos[clave] ?? OTROS}
                     onChange={(e) => setDestinos({ ...destinos, [clave]: e.target.value })}
                   >
-                    {CATEGORIAS[tipo].map((c) => (
+                    {categorias[tipo].map((c) => (
                       <option key={c}>{c}</option>
                     ))}
                   </select>

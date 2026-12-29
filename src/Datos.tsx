@@ -1,12 +1,14 @@
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
 import { Boton } from './Boton';
+import { useCategorias } from './categorias';
+import { MisCategorias } from './MisCategorias';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
+import { Ajustes } from './Ajustes';
 import { anotarCopia, avisoDeCopia, posponerAviso } from './avisoCopia';
 import { crearCopia } from './copia';
 import { Editar } from './Editar';
 import { entregar } from './entregar';
-import { Exportar } from './Exportar';
 import { Importar } from './Importar';
 import type { Hoja } from './hojas';
 import { claveDia, claveMes, nombreDia, nombreMes } from './fechas';
@@ -14,7 +16,7 @@ import { filtrar, SIN_FILTROS, type Filtros, type Orden } from './filtros';
 import { formatear } from './importe';
 import { desvanecer, despedir, useRecolocar } from './movimiento';
 import { Plegable } from './Plegable';
-import { CATEGORIAS, conSigno, cuantos, nombre, type Apunte } from './modelo';
+import { conSigno, cuantos, nombre, type Apunte } from './modelo';
 
 const POR_PAGINA = 100;
 /** Milisegundos hasta que dejar pulsado un apunte lo selecciona. */
@@ -34,6 +36,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [marcados, setMarcados] = useState<ReadonlySet<string>>();
   const [exportando, setExportando] = useState(false);
   const [recategorizando, setRecategorizando] = useState(false);
+  const categorias = useCategorias();
+  const [viendoCategorias, setViendoCategorias] = useState(false);
   const [importando, setImportando] = useState<{ archivo: string; hojas: Hoja[] }>();
   /** Lo último que se hizo con varios, y cómo volver atrás. */
   const [hecho, setHecho] = useState<{ texto: string; deshacer: () => Promise<void> }>();
@@ -146,7 +150,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const copiar = async () => {
     setError('');
     try {
-      if (await entregar(crearCopia(apuntes))) anotarCopia();
+      if (await entregar(crearCopia(apuntes, categorias))) anotarCopia();
       await refrescar();
     } catch {
       setError('No se ha podido guardar la copia. Vuelve a intentarlo.');
@@ -180,7 +184,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           <div className="titular">
             <h1>Datos</h1>
             <div>
-              {!marcados && <Boton onClick={() => setExportando(true)}>Excel y copia</Boton>}
+              {!marcados && <Boton onClick={() => setExportando(true)}>Ajustes</Boton>}
               {(marcados || lista.length > 0) && (
                 <Boton
                   onClick={() => {
@@ -263,7 +267,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
               onChange={(e) => cambiar({ categoria: e.target.value })}
             >
               <option value="">Categoría: todas</option>
-              {opciones(tipos.flatMap((t) => CATEGORIAS[t])).map((c) => (
+              {opciones(tipos.flatMap((t) => categorias[t])).map((c) => (
                 <option key={c}>{c}</option>
               ))}
             </select>
@@ -438,12 +442,31 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
       </Plegable>
 
       {exportando && (
-        <Exportar
+        <Ajustes
           paraExcel={marcados ? seleccion : lista}
           todos={apuntes}
           conCopia={!marcados}
           cerrar={() => setExportando(false)}
+          verCategorias={() => {
+            // Deshacer algo anterior traería de vuelta los nombres antiguos.
+            setHecho(undefined);
+            setViendoCategorias(true);
+          }}
           importar={(archivo, hojas) => setImportando({ archivo, hojas })}
+          refrescar={refrescar}
+        />
+      )}
+
+      {viendoCategorias && (
+        <MisCategorias
+          apuntes={apuntes}
+          cerrar={() => {
+            setViendoCategorias(false);
+            // Puede que la del filtro ya no se llame así.
+            if (!opciones(tipos.flatMap((t) => categorias[t])).includes(filtros.categoria)) {
+              cambiar({ categoria: '' });
+            }
+          }}
           refrescar={refrescar}
         />
       )}

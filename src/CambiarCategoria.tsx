@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
+import { useCategorias } from './categorias';
 import { despedir } from './movimiento';
 import { Plegable } from './Plegable';
-import { CATEGORIAS, conCategoria, OTROS, type Apunte } from './modelo';
+import { conCategoria, OTROS, type Apunte } from './modelo';
 
 interface Props {
   apuntes: Apunte[];
@@ -12,6 +13,7 @@ interface Props {
 
 export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const categorias = useCategorias();
   const [categoria, setCategoria] = useState('');
   const [detalle, setDetalle] = useState('');
 
@@ -45,7 +47,7 @@ export function CambiarCategoria({ apuntes, cerrar, aplicar }: Props) {
           <p>Tienen categorías distintas. Selecciona solo gastos o solo ingresos para cambiarla.</p>
         ) : (
           <div className="opciones" role="group" aria-label="Categorías disponibles">
-            {CATEGORIAS[tipo].map((c) => (
+            {categorias[tipo].map((c) => (
               <Boton
                 key={c}
                 type="button"

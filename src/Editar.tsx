@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Boton } from './Boton';
+import { useCategorias } from './categorias';
 import { borrar, guardar } from './almacen';
 import { claveDia, enDia } from './fechas';
 import { aCentimos, aTexto } from './importe';
 import { despedir } from './movimiento';
 import { Plegable } from './Plegable';
-import { CATEGORIAS, OTROS, type Apunte, type Tipo } from './modelo';
+import { OTROS, type Apunte, type Tipo } from './modelo';
 
 /** Acepta "1.234,5", "28,50" y también "28.50". */
 export function leerImporte(texto: string): number | undefined {
@@ -24,6 +25,7 @@ interface Props {
 
 export function Editar({ apunte, cerrar, refrescar }: Props) {
   const dialogo = useRef<HTMLDialogElement>(null);
+  const categorias = useCategorias();
   const [tipo, setTipo] = useState<Tipo>(apunte.tipo);
   const [importe, setImporte] = useState(aTexto(apunte.centimos));
   const [categoria, setCategoria] = useState(apunte.categoria);
@@ -40,7 +42,7 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
 
   const cambiarTipo = (t: Tipo) => {
     setTipo(t);
-    if (!CATEGORIAS[t].includes(categoria)) setCategoria(CATEGORIAS[t][0]);
+    if (!categorias[t].includes(categoria)) setCategoria(categorias[t][0]);
   };
 
   const hacer = async (accion: () => Promise<void>) => {
@@ -88,7 +90,7 @@ export function Editar({ apunte, cerrar, refrescar }: Props) {
         <label>
           Categoría
           <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-            {conservar(CATEGORIAS[tipo], categoria).map((c) => (
+            {conservar(categorias[tipo], categoria).map((c) => (
               <option key={c}>{c}</option>
             ))}
           </select>

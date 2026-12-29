@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearCopia, faltan, leerCopia } from './copia';
 import { crearExcel, filasExcel } from './excel';
-import type { Apunte } from './modelo';
+import { CATEGORIAS, type Apunte } from './modelo';
 
 const gasto: Apunte = {
   id: 'a',
@@ -24,8 +24,13 @@ const antiguo: Apunte = {
 
 describe('copia de seguridad', () => {
   it('se lee igual que se guardó', async () => {
-    const copia = leerCopia(await crearCopia([gasto, antiguo]).text());
+    const copia = leerCopia(await crearCopia([gasto, antiguo], CATEGORIAS).text());
     expect(copia.apuntes).toEqual([gasto, antiguo]);
+    expect(copia.categorias?.gasto).toEqual(CATEGORIAS.gasto.slice(0, -1));
+  });
+
+  it('lee las primeras copias, sin categorías', () => {
+    expect(leerCopia(con({}))).toMatchObject({ categorias: undefined, apuntes: [antiguo, gasto] });
   });
 
   const con = (cambio: object) =>

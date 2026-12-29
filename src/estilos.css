@@ -330,6 +330,44 @@ button:focus-visible {
   white-space: nowrap;
 }
 
+/* Con más de seis categorías, tres columnas: las filas nunca pasan de tres. */
+.categorias.tres {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.categorias.tres button {
+  padding: 0 4px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.categorias.tres small {
+  font-size: 12px;
+}
+
+.categorias.tres span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.categorias.tres button:has(small) span {
+  -webkit-line-clamp: 1;
+}
+
+.categorias.tres button:last-child:nth-child(3n + 1) {
+  grid-column: 1 / -1;
+}
+
+.categorias.tres button:last-child:nth-child(3n + 2) {
+  grid-column: span 2;
+}
+
+.categorias.tres button:last-child:nth-child(3n) {
+  grid-column: auto;
+}
+
 /* El texto libre va al lado, para que el nombre no se mueva de su línea. */
 .categorias .otros {
   display: flex;
@@ -354,6 +392,15 @@ button:focus-visible {
 
 .categorias .otros:nth-child(odd) small {
   text-align: left;
+}
+
+/* En una sola columna de las tres no cabe al lado. */
+.categorias.tres .otros:nth-child(3n) {
+  display: block;
+}
+
+.categorias.tres .otros:nth-child(3n) small {
+  text-align: center;
 }
 
 .categorias [aria-pressed='true'],
@@ -1363,6 +1410,101 @@ td:first-child {
   border-radius: 50%;
   background: var(--g-gasto);
   animation: aparecer 0.24s var(--curva);
+}
+
+/* Categorías */
+.mis-categorias h2 {
+  margin-bottom: 10px;
+  font-size: 18px;
+}
+
+.mis-categorias p {
+  color: var(--suave);
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.mis-categorias [role='alert'] {
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+.mis-categorias .contenido {
+  display: grid;
+  gap: 10px;
+}
+
+.ordenable {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.ordenable li {
+  display: flex;
+  border-radius: 12px;
+  background: var(--fondo);
+}
+
+.ordenable.moviendo li:not(.arrastrada),
+.ordenable .soltada {
+  transition: transform 0.18s var(--curva);
+}
+
+.ordenable .arrastrada {
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+
+.ordenable button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 4px 0 12px;
+  text-align: left;
+}
+
+.ordenable small {
+  color: var(--suave);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.asa {
+  display: grid;
+  flex: 0 0 46px;
+  place-items: center;
+  border-radius: 12px;
+  color: var(--suave);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.asa svg {
+  width: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.anadir,
+.secundario {
+  border: 1.5px solid var(--suave);
+}
+
+.anadir:disabled {
+  border-color: var(--linea);
+  color: var(--suave);
 }
 
 /* Movimiento: todo responde al dedo al instante y ninguna animación hace esperar. */

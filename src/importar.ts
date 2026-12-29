@@ -1,6 +1,6 @@
 import { claveDia } from './fechas';
 import { aDia, type Celda } from './hojas';
-import { CATEGORIAS, OTROS, type Apunte, type Tipo } from './modelo';
+import { OTROS, type Apunte, type Tipo } from './modelo';
 
 /** Cómo distingue el archivo los gastos de los ingresos. */
 export type Signo = 'menos' | 'mas' | 'ingresos' | 'columnas' | 'tipo';
@@ -251,8 +251,10 @@ export function convertir(
 }
 
 /** La categoría de la app que se llama igual, sin mirar tildes ni mayúsculas. */
-export const categoriaIgual = (tipo: Tipo, nombre: string) =>
-  CATEGORIAS[tipo].find((c) => normalizar(c) === normalizar(nombre));
+export const categoriaIgual = (lista: string[], nombre: string) =>
+  nombre
+    ? lista.find((c) => c === nombre || (normalizar(c) && normalizar(c) === normalizar(nombre)))
+    : undefined;
 
 /**
  * Los que coinciden en día, tipo e importe con uno ya apuntado. Cada apunte explica un solo
@@ -280,7 +282,7 @@ export function repetidos(movimientos: Movimiento[], apuntes: Apunte[]): Set<num
 export function aApunte(m: Movimiento, destino: string, orden: number): Apunte {
   const [a, mes, d] = m.dia.split('-').map(Number);
   // Si la categoría original no existe en la app, se conserva su nombre en el texto de Otros.
-  const original = categoriaIgual(m.tipo, m.categoria) ? '' : m.categoria;
+  const original = categoriaIgual([OTROS], m.categoria) ? '' : m.categoria;
   return {
     id: crypto.randomUUID(),
     tipo: m.tipo,
