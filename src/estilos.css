@@ -11,20 +11,20 @@
   --fondo: #f5f3ef;
   /* Superficies de lo que se puede tocar: sustituyen a los bordes. */
   --relleno: #f1eee9;
-  --tinte-gasto: #f4e6ea;
+  --tinte-gasto: #f6e6e4;
   --tinte-ingreso: #e0eee7;
   --pieza: #ffffff;
   --tinta: #221d19;
   --suave: #6b6259;
   --linea: #e4dfd7;
-  --gasto: #8c2f45;
+  --gasto: #8e1b22;
   --ingreso: #1f6f50;
-  --borde-gasto: #8c2f45;
+  --borde-gasto: #8e1b22;
   --borde-ingreso: #1f6f50;
   --barra: #2e2621;
   --marcado: #ffffff;
   /* Par validado para daltonismo; distinto del verde de los botones a propósito. */
-  --g-gasto: #8c2f45;
+  --g-gasto: #8e1b22;
   --g-ingreso: #2f9e75;
   --g-previo: #8c8278;
   /* Una sombra pegada y otra difusa: el botón parece apoyado, sin borde. */
@@ -41,19 +41,19 @@
   :root {
     --fondo: #171412;
     --relleno: #352e29;
-    --tinte-gasto: #46272f;
+    --tinte-gasto: #482625;
     --tinte-ingreso: #1f3a2f;
     --pieza: #27221e;
     --tinta: #f3eee8;
     --suave: #ada297;
     --linea: #3a332d;
-    --gasto: #7d2a3f;
+    --gasto: #861f25;
     --ingreso: #1b6146;
-    --borde-gasto: #e294a6;
+    --borde-gasto: #e69a94;
     --borde-ingreso: #5fae8d;
     --barra: #2b2420;
     --marcado: #5a4f46;
-    --g-gasto: #c04d69;
+    --g-gasto: #c44a4a;
     --g-ingreso: #4cb18e;
     --g-previo: #978c81;
     --sombra: 0 1px 2px rgb(0 0 0 / 0.4), 0 3px 9px rgb(0 0 0 / 0.3);
