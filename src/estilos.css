@@ -1,10 +1,22 @@
+@font-face {
+  font-family: 'Geist';
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2')
+    format('woff2');
+}
+
 :root {
   color-scheme: light dark;
-  --fondo: #f4f1ec;
+  --fondo: #f5f3ef;
+  /* Superficies de lo que se puede tocar: sustituyen a los bordes. */
+  --relleno: #f1eee9;
+  --tinte-gasto: #f6e6e1;
+  --tinte-ingreso: #e0eee7;
   --pieza: #ffffff;
   --tinta: #221d19;
   --suave: #6b6259;
-  --linea: #ddd6cc;
+  --linea: #e4dfd7;
   --gasto: #a93f2b;
   --ingreso: #1f6f50;
   --borde-gasto: #a93f2b;
@@ -18,12 +30,16 @@
   --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
   /* Se pasa un poco y vuelve. */
   --rebote: cubic-bezier(0.34, 1.5, 0.64, 1);
-  font-family: ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
+  font-family: 'Geist', system-ui, sans-serif;
+  font-weight: 400;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     --fondo: #171412;
+    --relleno: #352e29;
+    --tinte-gasto: #45281f;
+    --tinte-ingreso: #1f3a2f;
     --pieza: #27221e;
     --tinta: #f3eee8;
     --suave: #ada297;
@@ -43,6 +59,15 @@
 * {
   box-sizing: border-box;
   margin: 0;
+}
+
+h1,
+h2,
+h3,
+b,
+strong,
+th {
+  font-weight: 500;
 }
 
 html,
@@ -73,7 +98,7 @@ button {
 }
 
 button:focus-visible {
-  outline: 3px solid currentColor;
+  outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
@@ -88,19 +113,21 @@ button:focus-visible {
 
 .error {
   padding: calc(env(safe-area-inset-top) + 10px) 14px 10px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .apuntar,
 .editar {
   --color: var(--gasto);
   --borde: var(--borde-gasto);
+  --tinte: var(--tinte-gasto);
 }
 
 .apuntar.ingreso,
 .editar.ingreso {
   --color: var(--ingreso);
   --borde: var(--borde-ingreso);
+  --tinte: var(--tinte-ingreso);
 }
 
 .apuntar {
@@ -119,7 +146,7 @@ button:focus-visible {
 
 .pestanas {
   display: flex;
-  border-top: 1px solid var(--linea);
+  border-top: 0.5px solid var(--linea);
   background: var(--pieza);
   padding-bottom: max(4px, calc(env(safe-area-inset-bottom) - 10px));
 }
@@ -129,8 +156,9 @@ button:focus-visible {
   min-height: 50px;
   padding: 5px 0 2px;
   color: var(--suave);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 450;
+  letter-spacing: 0.01em;
 }
 
 .pestanas button:focus-visible {
@@ -144,7 +172,7 @@ button:focus-visible {
   margin: 0 auto 1px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 
@@ -210,7 +238,7 @@ button:focus-visible {
   position: relative;
   min-height: 40px;
   border-radius: 11px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .tipos [aria-pressed='true'] {
@@ -220,7 +248,8 @@ button:focus-visible {
 .importe {
   margin: auto 0 0;
   font-size: clamp(52px, 17vw, 72px);
-  font-weight: 700;
+  font-weight: 300;
+  letter-spacing: -0.04em;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -238,7 +267,7 @@ button:focus-visible {
   min-height: 20px;
   margin-bottom: auto;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .dias {
@@ -252,7 +281,7 @@ button:focus-visible {
   border-radius: 13px;
   background: rgb(0 0 0 / 0.16);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
   white-space: nowrap;
 }
 
@@ -270,14 +299,14 @@ button:focus-visible {
 }
 
 .calendario:focus-within {
-  outline: 3px solid #fff;
+  outline: 2px solid #fff;
 }
 
 .calendario svg {
-  width: 23px;
+  width: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 
@@ -310,10 +339,9 @@ button:focus-visible {
   min-height: 0;
   padding: 0 8px;
   border-radius: 14px;
-  border: 1.5px solid var(--borde);
-  background: var(--pieza);
+  background: var(--tinte);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
   line-height: 1.15;
 }
 
@@ -325,7 +353,7 @@ button:focus-visible {
   display: block;
   overflow: hidden;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -420,18 +448,29 @@ button:focus-visible {
 
 .teclado button {
   min-height: 0;
-  border-radius: 14px;
-  background: var(--pieza);
-  font-size: 26px;
-  font-weight: 500;
+  border-radius: 16px;
+  font-size: 28px;
+  font-weight: 350;
 }
 
 .teclado button:active {
   background: var(--linea);
 }
 
+.teclado svg {
+  width: 27px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .teclado .cero {
   grid-column: span 2;
+  /* Ocupa dos columnas, pero la cifra se alinea con el 8. */
+  padding: 0 calc(50% + 3px) 0 0;
 }
 
 .teclado .guardar {
@@ -439,7 +478,7 @@ button:focus-visible {
   background: var(--linea);
   color: var(--suave);
   font-size: 17px;
-  font-weight: 700;
+  font-weight: 500;
 }
 
 .teclado .guardar.listo {
@@ -459,12 +498,10 @@ button:focus-visible {
   margin: 0 14px 6px;
   padding: 4px 4px 4px 12px;
   border-radius: 14px;
-  border: 1.5px solid transparent;
 }
 
 .ultimo.nuevo {
-  border-color: var(--borde-ingreso);
-  background: var(--pieza);
+  background: var(--tinte-ingreso);
 }
 
 .ultimo p,
@@ -494,9 +531,8 @@ button:focus-visible {
   min-height: 44px;
   padding: 0 9px;
   font-size: 15px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 450;
+  color: var(--borde-gasto);
 }
 
 .ayuda {
@@ -522,8 +558,8 @@ button:focus-visible {
 
 .ayuda button {
   min-height: 40px;
-  font-weight: 700;
-  text-decoration: underline;
+  font-weight: 500;
+  color: var(--borde-gasto);
 }
 
 /* Arriba, para que el teclado del iPhone no lo tape. */
@@ -532,7 +568,7 @@ dialog {
   margin: calc(env(safe-area-inset-top) + 24px) auto auto;
   padding: 18px;
   border: 0;
-  border-radius: 20px;
+  border-radius: 24px;
   background: var(--pieza);
   color: var(--tinta);
 }
@@ -547,16 +583,16 @@ dialog form {
 }
 
 dialog label {
-  font-weight: 700;
+  font-weight: 500;
 }
 
 dialog input {
   width: 100%;
   min-height: 48px;
   padding: 0 12px;
-  border: 1.5px solid var(--suave);
+  border: 0;
   border-radius: 12px;
-  background: var(--fondo);
+  background: var(--relleno);
   color: inherit;
   font: inherit;
   font-size: 17px;
@@ -571,7 +607,7 @@ dialog button {
   flex: 1;
   min-height: 48px;
   border-radius: 12px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 dialog .principal {
@@ -619,7 +655,7 @@ dialog .principal {
   border-radius: 12px;
   background: rgb(255 255 255 / 0.14);
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .barra input {
@@ -678,7 +714,7 @@ dialog .principal {
   min-width: 0;
   min-height: 44px;
   padding: 0 10px;
-  border: 1.5px solid var(--linea);
+  border: 0;
   border-radius: 12px;
   background: var(--pieza);
   color: inherit;
@@ -686,14 +722,26 @@ dialog .principal {
   font-size: 16px;
 }
 
-.vista select {
-  font-size: 16px;
+.editar select,
+.editar input {
+  background-color: var(--relleno);
+}
+
+/* La flecha del sistema es gruesa; esta va con el resto de iconos. */
+.vista select,
+.editar select {
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c8278' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 9px center;
+  background-repeat: no-repeat;
+  background-size: 18px;
   text-overflow: ellipsis;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 .vista select.activo {
-  border-color: var(--tinta);
-  font-weight: 700;
+  background-color: var(--tinte-gasto);
 }
 
 .rango label,
@@ -702,7 +750,7 @@ dialog .principal {
   gap: 3px;
   color: var(--suave);
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .rango input,
@@ -726,9 +774,8 @@ dialog .principal {
 .mas {
   min-height: 40px;
   font-size: 15px;
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+  font-weight: 500;
+  color: var(--borde-gasto);
 }
 
 .mas {
@@ -778,14 +825,9 @@ dialog .principal {
   text-align: left;
 }
 
-.fila:not(:focus-visible) {
-  outline: 2px solid transparent;
-  outline-offset: -2px;
-}
-
-.fila[aria-pressed='true'] {
-  outline: 2px solid var(--borde-gasto);
-  outline-offset: -2px;
+.fila[aria-pressed='true'],
+.importar .fila[aria-pressed='true'] {
+  background: var(--tinte-gasto);
 }
 
 /* Fuera del modo selección está plegada, sin ocupar sitio. */
@@ -798,7 +840,7 @@ dialog .principal {
   transform: scale(0.4);
   fill: none;
   stroke: var(--suave);
-  stroke-width: 2;
+  stroke-width: 1.4;
   transition:
     margin 0.25s var(--curva),
     opacity 0.2s,
@@ -819,7 +861,7 @@ dialog .principal {
 
 .casilla path {
   stroke: #fff;
-  stroke-width: 2.6;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-dasharray: 1 2;
@@ -844,21 +886,21 @@ dialog .principal {
 
 .acciones {
   padding: 8px 14px;
-  border-top: 1px solid var(--linea);
+  border-top: 0.5px solid var(--linea);
   background: var(--pieza);
 }
 
 .acciones p {
   flex: 1;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .acciones button {
   min-height: 44px;
   padding: 0 14px;
   border-radius: 12px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .acciones .botones button {
@@ -867,12 +909,11 @@ dialog .principal {
 }
 
 .botones button:not(.peligro, .principal) {
-  border: 1.5px solid var(--suave);
+  background: var(--relleno);
 }
 
 .botones button:disabled,
 .editar .principal:disabled {
-  border-color: var(--linea);
   background: var(--linea);
   color: var(--suave);
 }
@@ -889,7 +930,7 @@ dialog .principal {
 
 .exportar section + section {
   padding-top: 14px;
-  border-top: 1px solid var(--linea);
+  border-top: 0.5px solid var(--linea);
 }
 
 .exportar h2 {
@@ -906,9 +947,10 @@ dialog .principal {
   display: grid;
   place-items: center;
   min-height: 48px;
-  border: 1.5px solid var(--suave);
   border-radius: 12px;
+  background: var(--relleno);
   color: var(--tinta);
+  font-weight: 450;
   font-size: inherit;
 }
 
@@ -925,7 +967,7 @@ dialog .principal {
 
 .opciones button {
   padding: 0 14px;
-  border: 1.5px solid var(--borde);
+  background: var(--tinte);
   text-align: left;
 }
 
@@ -969,7 +1011,7 @@ dialog .principal {
 
 .fila strong {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .fila small:empty {
@@ -998,7 +1040,7 @@ dialog .principal {
   justify-content: space-between;
   border-radius: 14px;
   background: rgb(255 255 255 / 0.12);
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .mes button {
@@ -1013,8 +1055,9 @@ dialog .principal {
 }
 
 .saldo {
-  font-size: 38px;
-  font-weight: 700;
+  font-size: 40px;
+  font-weight: 300;
+  letter-spacing: -0.035em;
   line-height: 1.15;
 }
 
@@ -1023,6 +1066,7 @@ dialog .principal {
   font-size: 14px;
   font-weight: 500;
   opacity: 0.8;
+  letter-spacing: normal;
 }
 
 .cifras {
@@ -1184,7 +1228,7 @@ i.previo {
 
 .tarjeta svg path.linea.gasto {
   stroke: var(--g-gasto);
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 
 .punto {
@@ -1208,14 +1252,14 @@ i.previo {
   min-height: 44px;
   padding: 0;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .tarjeta .desplegar svg {
   width: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform 0.28s var(--curva);
@@ -1235,7 +1279,7 @@ table {
 th,
 td {
   padding: 6px 0;
-  border-top: 1px solid var(--linea);
+  border-top: 0.5px solid var(--linea);
   text-align: right;
 }
 
@@ -1297,6 +1341,14 @@ td:first-child {
   .categorias {
     gap: 6px;
   }
+
+  .categorias button {
+    line-height: 1.05;
+  }
+
+  .categorias small {
+    font-size: 12px;
+  }
 }
 
 /* Importar */
@@ -1340,14 +1392,14 @@ td:first-child {
 .importar .fila {
   min-height: 54px;
   padding: 8px 10px;
-  background: var(--fondo);
+  background: var(--relleno);
 }
 
 .importar .desplegar svg {
   width: 20px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
   transition: transform 0.28s var(--curva);
@@ -1360,7 +1412,7 @@ td:first-child {
   flex-wrap: wrap;
   margin: 0 -18px -18px;
   padding: 10px 18px 18px;
-  border-top: 1px solid var(--linea);
+  border-top: 0.5px solid var(--linea);
   background: var(--pieza);
 }
 
@@ -1373,9 +1425,8 @@ td:first-child {
   gap: 10px;
   margin: 12px 14px 0;
   padding: 14px;
-  border: 1.5px solid var(--borde-gasto);
   border-radius: 18px;
-  background: var(--pieza);
+  background: var(--tinte-gasto);
   font-size: 15px;
   line-height: 1.35;
 }
@@ -1389,7 +1440,11 @@ td:first-child {
   flex: 1;
   min-height: 44px;
   border-radius: 12px;
-  font-weight: 600;
+  font-weight: 450;
+}
+
+.aviso-copia .botones button:not(.principal) {
+  background: var(--pieza);
 }
 
 .aviso-copia .principal {
@@ -1426,7 +1481,7 @@ td:first-child {
 
 .mis-categorias [role='alert'] {
   color: var(--tinta);
-  font-weight: 600;
+  font-weight: 450;
 }
 
 .mis-categorias .contenido {
@@ -1445,7 +1500,7 @@ td:first-child {
 .ordenable li {
   display: flex;
   border-radius: 12px;
-  background: var(--fondo);
+  background: var(--relleno);
 }
 
 .ordenable.moviendo li:not(.arrastrada),
@@ -1493,17 +1548,16 @@ td:first-child {
   width: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.2;
+  stroke-width: 1.6;
   stroke-linecap: round;
 }
 
 .anadir,
 .secundario {
-  border: 1.5px solid var(--suave);
+  background: var(--relleno);
 }
 
 .anadir:disabled {
-  border-color: var(--linea);
   color: var(--suave);
 }
 

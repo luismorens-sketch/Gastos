@@ -267,7 +267,7 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
                   <span>{principal}</span>
                   {parentesis && <small>{parentesis}</small>}
                   {c === OTROS && categoria === OTROS && (
-                    <small className="aparece">✎ {detalle || 'Añadir texto'}</small>
+                    <small className="aparece">{detalle || '+ Añadir texto'}</small>
                   )}
                 </Boton>
               );
@@ -282,7 +282,13 @@ export function Apuntar({ visible, apuntes, refrescar }: Props) {
                 onClick={() => teclear(t)}
                 aria-label={t === 'borrar' ? 'Borrar' : undefined}
               >
-                {t === 'borrar' ? '⌫' : t}
+                {t === 'borrar' ? (
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 5.5h10a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9L3 12zM11.5 9.5l5 5M16.5 9.5l-5 5" />
+                  </svg>
+                ) : (
+                  t
+                )}
               </Boton>
             ))}
             <Boton className={listo ? 'guardar listo' : 'guardar'} onClick={apuntar}>

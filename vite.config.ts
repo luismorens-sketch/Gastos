@@ -26,6 +26,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png'],
+      // Con la letra, para que sin conexión se vea igual.
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2}'] },
       manifest: {
         name: 'Gastos',
         short_name: 'Gastos',
