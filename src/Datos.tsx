@@ -322,7 +322,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
         )}
         {apuntes.length === 0 && (
           <Boton className="mas" onClick={() => setExportando(true)}>
-            Importar un Excel o recuperar una copia
+            Importar datos
           </Boton>
         )}
 

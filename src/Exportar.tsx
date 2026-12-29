@@ -2,13 +2,19 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { Boton } from './Boton';
 import { guardarVarios } from './almacen';
 import { anotarCopia, ultimaCopia } from './avisoCopia';
-import { crearCopia, faltan, leerCopia } from './copia';
+import { crearCopia, esJson, faltan, leerCopia } from './copia';
 import { entregar } from './entregar';
 import { crearExcel } from './excel';
 import { claveDia, nombreDia } from './fechas';
 import { leerHojas, type Hoja } from './hojas';
 import { despedir } from './movimiento';
 import { cuantos, type Apunte } from './modelo';
+
+const ACEPTA = [
+  '.json,.xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt',
+  'application/json,text/csv,application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+].join();
 
 interface Props {
   /** Los que van al Excel: todos, los filtrados o los seleccionados. */
@@ -59,47 +65,47 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
     setUltima(ultimaCopia());
   };
 
-  const abrirExcel = async (e: ChangeEvent<HTMLInputElement>) => {
-    const entrada = e.target;
-    const archivo = entrada.files?.[0];
-    if (!archivo) return;
-    setError('');
-    setLeyendo(true);
-    try {
-      const hojas = await leerHojas(await archivo.arrayBuffer());
-      if (hojas.length === 0) setError('Ese archivo está vacío.');
-      else {
-        await despedir(dialogo.current!);
-        importar(archivo.name, hojas);
-      }
-    } catch {
-      setError(
-        'No se ha podido leer ese archivo. Comprueba que es un Excel o un CSV y que no tiene contraseña.',
-      );
-    }
-    setLeyendo(false);
-    entrada.value = '';
+  const abrirCopia = (texto: string) => {
+    const { creada, apuntes } = leerCopia(texto);
+    const nuevos = faltan(apuntes, todos);
+    const dia = nombreDia(claveDia(new Date(creada))).toLowerCase();
+    setRecuperables(nuevos.length ? { creada, apuntes: nuevos } : undefined);
+    setAviso(
+      `Es una copia de ${dia}, con ${cuantos(apuntes.length)}. ` +
+        (nuevos.length ? `Aquí ${nuevos.length === 1 ? 'falta' : 'faltan'} ${nuevos.length}.` : 'Ya los tienes todos.'),
+    );
   };
 
-  const abrirCopia = async (e: ChangeEvent<HTMLInputElement>) => {
+  /** Una copia se recupera aquí mismo; lo demás pasa a la pantalla de revisar. */
+  const abrir = async (e: ChangeEvent<HTMLInputElement>) => {
     const entrada = e.target;
     const archivo = entrada.files?.[0];
     if (!archivo) return;
     setError('');
     setAviso('');
     setRecuperables(undefined);
+    setLeyendo(true);
+    let copia = false;
     try {
-      const { creada, apuntes } = leerCopia(await archivo.text());
-      const nuevos = faltan(apuntes, todos);
-      const dia = nombreDia(claveDia(new Date(creada))).toLowerCase();
-      setRecuperables(nuevos.length ? { creada, apuntes: nuevos } : undefined);
-      setAviso(
-        `Copia de ${dia}, con ${cuantos(apuntes.length)}. ` +
-          (nuevos.length ? `Aquí faltan ${nuevos.length}.` : 'Ya los tienes todos.'),
-      );
+      // Se mira el contenido y no el nombre, que puede haber cambiado al guardarlo.
+      copia = esJson(await archivo.slice(0, 100).text());
+      if (copia) abrirCopia(await archivo.text());
+      else {
+        const hojas = await leerHojas(await archivo.arrayBuffer());
+        if (hojas.length === 0) setError('Ese archivo está vacío.');
+        else {
+          await despedir(dialogo.current!);
+          importar(archivo.name, hojas);
+        }
+      }
     } catch {
-      setError('Ese archivo no es una copia de seguridad de esta app.');
+      setError(
+        copia
+          ? 'Ese archivo no es una copia de seguridad de esta app, o está dañado.'
+          : 'No se ha podido leer ese archivo. Comprueba que es una copia, un Excel o un CSV, y que no tiene contraseña.',
+      );
     }
+    setLeyendo(false);
     // Para poder elegir otra vez el mismo archivo.
     entrada.value = '';
   };
@@ -143,17 +149,6 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
         >
           Exportar a Excel
         </Boton>
-        {conCopia && (
-          <label className="archivo">
-            {leyendo ? 'Leyendo…' : 'Importar un Excel o CSV'}
-            <input
-              type="file"
-              disabled={leyendo}
-              accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-              onChange={abrirExcel}
-            />
-          </label>
-        )}
       </section>
 
       {conCopia && (
@@ -172,9 +167,18 @@ export function Exportar({ paraExcel, todos, conCopia, cerrar, importar, refresc
           >
             Guardar copia
           </Boton>
+        </section>
+      )}
+
+      {conCopia && (
+        <section>
+          <h2>Importar datos</h2>
+          <p>
+            Elige una copia de seguridad, un Excel o un CSV. Antes de añadir nada verás qué contiene.
+          </p>
           <label className="archivo">
-            Recuperar una copia
-            <input type="file" accept=".json,application/json" onChange={abrirCopia} />
+            {leyendo ? 'Leyendo…' : 'Importar datos'}
+            <input type="file" disabled={leyendo} accept={ACEPTA} onChange={abrir} />
           </label>
           {aviso && <p key={aviso} role="status" className="aparece">{aviso}</p>}
           {recuperables && (

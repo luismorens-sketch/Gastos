@@ -32,6 +32,9 @@ function esApunte(v: unknown): v is Apunte {
   );
 }
 
+/** Las copias son lo único que se importa en JSON. */
+export const esJson = (principio: string) => /^\s*[{[]/.test(principio);
+
 /** Falla si el archivo no es una copia entera y válida: nunca se recupera a medias. */
 export function leerCopia(texto: string): { creada: string; apuntes: Apunte[] } {
   const copia = JSON.parse(texto);
