@@ -3,7 +3,9 @@ import { flushSync } from 'react-dom';
 import { Boton } from './Boton';
 import { useCategorias } from './categorias';
 import { iconoDe, useIconos } from './iconos';
+import { useColores } from './colores';
 import { MisCategorias } from './MisCategorias';
+import { MisColores } from './MisColores';
 import { borrarVarios, guardarVarios } from './almacen';
 import { CambiarCategoria } from './CambiarCategoria';
 import { Ajustes } from './Ajustes';
@@ -71,6 +73,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const [recategorizando, setRecategorizando] = useState(false);
   const categorias = useCategorias();
   const iconos = useIconos();
+  const colores = useColores();
+  const [viendoColores, setViendoColores] = useState(false);
   const [viendoCategorias, setViendoCategorias] = useState(false);
   const [importando, setImportando] = useState<{ archivo: string; hojas: Hoja[] }>();
   /** Lo último que se hizo con varios, y cómo volver atrás. */
@@ -189,7 +193,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
   const copiar = async () => {
     setError('');
     try {
-      if (await entregar(crearCopia(apuntes, categorias, iconos))) anotarCopia();
+      if (await entregar(crearCopia(apuntes, categorias, iconos, colores))) anotarCopia();
       await refrescar();
     } catch {
       setError('No se ha podido guardar la copia. Vuelve a intentarlo.');
@@ -535,6 +539,7 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
             setHecho(undefined);
             setViendoCategorias(true);
           }}
+          verColores={() => setViendoColores(true)}
           importar={(archivo, hojas) => setImportando({ archivo, hojas })}
           refrescar={refrescar}
         />
@@ -553,6 +558,8 @@ export function Datos({ apuntes, filtros, setFiltros, refrescar }: Props) {
           refrescar={refrescar}
         />
       )}
+
+      {viendoColores && <MisColores cerrar={() => setViendoColores(false)} />}
 
       {importando && (
         <Importar
